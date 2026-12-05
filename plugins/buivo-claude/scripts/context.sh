@@ -1,0 +1,173 @@
+#!/bin/sh
+# The `headersHelper` of the Buivo plugin's MCP server: Claude Code runs it on every connection attempt and adds what it prints to the
+# request headers, so the server learns which Buivo project this working directory belongs to. One MCP server serves a whole person, never
+# one per project; this is how a call without a `project` argument still finds its project.
+#
+# Usage: sh context.sh                     (the plugin's .mcp.json runs exactly this)
+#        sh context.sh "<project directory>"  (the folder is given: how the tests and the bridge call it)
+#
+# Claude Code runs a plugin's headersHelper with the PLUGIN's folder as its working directory and passes the helper no project folder
+# (CLAUDE_PROJECT_DIR is not in its environment, and the directory's pre-submission checklist allows no variable but CLAUDE_PLUGIN_ROOT in the
+# command). So, with no argument, the project folder is the working directory of the process that started the helper: Claude Code itself.
+# It is found by walking up from the helper's parent, at most 4 steps, to the first process whose working directory is not the helper's own
+# (a shell that Claude Code puts in between shares the helper's directory, so it is skipped). The folder is read with /proc/<pid>/cwd where
+# that exists (Linux) and with `lsof -d cwd` otherwise (macOS). Nothing else of those processes is read: not their environment, not their
+# arguments. When it cannot be found, the answer is `{}`.
+#
+# Prints ONE flat JSON object of strings and always exits 0:
+#   {"X-Buivo-Project":"<id>"}               when <dir>/.buivo/project holds a valid project id (this wins over everything)
+#   {"X-Buivo-Repo":"owner/name,owner/name"} the git remotes of <dir>: every remote, as owner/name, lowercase, no duplicates, 8 at most
+#   {}                                       anything else: no folder found, a garbled argument, no file, no repository, no usable remote
+#
+# It reads nothing but <dir>/.buivo/project and the git remotes of <dir>. It never prints the userinfo of a remote (a user, a password or
+# a token before the @ of a URL): the host part of every URL is discarded, never parsed. Limit of the argument form: a project path with a
+# literal `$`, a backtick or a double quote in it is changed by the shell before this script sees it; it then names no directory, or another
+# one, and the answer is `{}` or a wrong hint that the server checks against the person's grant.
+
+exec 2>/dev/null
+LC_ALL=C
+export LC_ALL
+GIT_TERMINAL_PROMPT=0
+export GIT_TERMINAL_PROMPT
+set -f
+
+MAX_REPOSITORIES=8
+MAX_REMOTES_READ=32
+GIT_SECONDS=3
+ID_CHARACTERS_MAX=64
+ANCESTORS_READ=4
+
+none() {
+  printf '{}\n'
+  exit 0
+}
+
+# Sets `repository` to the lowercase owner/name of a remote URL, or returns 1 when the URL names no hosted repository.
+# Accepted: scheme://[userinfo@]host[:port]/.../owner/name[.git][/] (https, http, ssh, git) and [userinfo@]host:owner/name[.git] (scp style).
+# Refused: a local path, file://, and any owner or name outside [A-Za-z0-9_.-].
+repository_of() {
+  remote_url=$1
+  [ -n "$remote_url" ] && [ "${#remote_url}" -le 512 ] || return 1
+  case $remote_url in
+    *://*)
+      [ "${remote_url%%://*}" != file ] || return 1
+      after_scheme=${remote_url#*://}
+      case $after_scheme in
+        */*) repository_path=${after_scheme#*/} ;;
+        *) return 1 ;;
+      esac
+      ;;
+    *:*)
+      case ${remote_url%%:*} in
+        */*) return 1 ;;
+      esac
+      repository_path=${remote_url#*:}
+      ;;
+    *) return 1 ;;
+  esac
+  while :; do
+    case $repository_path in
+      */) repository_path=${repository_path%/} ;;
+      *) break ;;
+    esac
+  done
+  repository_path=${repository_path%.git}
+  case $repository_path in
+    */*) ;;
+    *) return 1 ;;
+  esac
+  name_part=${repository_path##*/}
+  owner_part=${repository_path%/*}
+  owner_part=${owner_part##*/}
+  for part in "$owner_part" "$name_part"; do
+    case $part in
+      '' | . | .. | *[!A-Za-z0-9_.-]*) return 1 ;;
+    esac
+    [ "${#part}" -le 100 ] || return 1
+  done
+  repository=$(printf '%s/%s' "$owner_part" "$name_part" | tr 'A-Z' 'a-z')
+}
+
+# Prints the working directory of the process $1, or nothing.
+process_directory() {
+  if [ -d "/proc/$1/cwd" ]; then
+    readlink "/proc/$1/cwd"
+  elif command -v lsof >/dev/null; then
+    lsof -a -p "$1" -d cwd -Fn | sed -n 's/^n//p' | head -n 1
+  elif [ -x /usr/sbin/lsof ]; then
+    /usr/sbin/lsof -a -p "$1" -d cwd -Fn | sed -n 's/^n//p' | head -n 1
+  fi
+}
+
+# Sets `project_dir` to the working directory of the process that started this helper (see the usage note above), or returns 1.
+starter_directory() {
+  own_directory=$(pwd -P) || return 1
+  candidate_process=$PPID
+  steps=0
+  while [ "$steps" -lt "$ANCESTORS_READ" ]; do
+    case $candidate_process in
+      '' | *[!0-9]* | 0 | 1) return 1 ;;
+    esac
+    candidate_directory=$(process_directory "$candidate_process")
+    if [ -n "$candidate_directory" ] && [ "$candidate_directory" != "$own_directory" ] && [ -d "$candidate_directory" ]; then
+      project_dir=$candidate_directory
+      return 0
+    fi
+    candidate_process=$(ps -o ppid= -p "$candidate_process" | tr -d ' ')
+    steps=$((steps + 1))
+  done
+  return 1
+}
+
+case $# in
+  0) starter_directory || none ;;
+  1) project_dir=$1 ;;
+  *) none ;;
+esac
+[ -n "$project_dir" ] && [ -d "$project_dir" ] || none
+
+# 1. The project the person fixed for this folder.
+id_file="$project_dir/.buivo/project"
+if [ -f "$id_file" ]; then
+  project_id=$(head -c 256 "$id_file" | sed -n '1{s/^[[:space:]]*//;s/[[:space:]]*$//;p;}')
+  case $project_id in
+    '' | *[!A-Za-z0-9_.:-]*) ;;
+    *)
+      if [ "${#project_id}" -le "$ID_CHARACTERS_MAX" ]; then
+        printf '{"X-Buivo-Project":"%s"}\n' "$project_id"
+        exit 0
+      fi
+      ;;
+  esac
+fi
+
+# 2. The repositories of the folder's git remotes.
+command -v git >/dev/null || none
+if command -v timeout >/dev/null; then
+  git_command="timeout $GIT_SECONDS git"
+elif command -v gtimeout >/dev/null; then
+  git_command="gtimeout $GIT_SECONDS git"
+else
+  git_command=git
+fi
+
+repositories=''
+found=0
+remote_names=$($git_command -C "$project_dir" remote | head -n "$MAX_REMOTES_READ")
+for remote_name in $remote_names; do
+  [ "$found" -lt "$MAX_REPOSITORIES" ] || break
+  case $remote_name in
+    -*) continue ;;
+  esac
+  remote_url=$($git_command -C "$project_dir" remote get-url "$remote_name" | head -n 1)
+  repository_of "$remote_url" || continue
+  case ",$repositories," in
+    *",$repository,"*) continue ;;
+  esac
+  repositories=${repositories:+$repositories,}$repository
+  found=$((found + 1))
+done
+
+[ -n "$repositories" ] || none
+printf '{"X-Buivo-Repo":"%s"}\n' "$repositories"
+exit 0

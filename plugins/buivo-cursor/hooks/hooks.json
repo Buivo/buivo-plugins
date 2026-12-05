@@ -1,0 +1,9 @@
+{
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "echo '{\"additional_context\":\"This session is connected to a Buivo project through the buivo MCP server. At the start of the session call get_notices and list_open_questions, say how many Bui questions nobody resolved are open, and for each one ask the person in the chat or, when delegatedToYou is true or the person told you to answer them, answer it from what the LENS, the canvas and the code state. When the person tells you in the chat to answer Bui questions yourself, call take_questions once and say which ones you took; never call it on your own. Never invent an answer and never put a secret in an answer.\"}'"
+      }
+    ]
+  }
+}

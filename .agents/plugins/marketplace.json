@@ -1,0 +1,12 @@
+{
+  "name": "buivo-plugins",
+  "interface": { "displayName": "Buivo" },
+  "plugins": [
+    {
+      "name": "buivo",
+      "source": { "source": "local", "path": "./plugins/buivo-codex" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

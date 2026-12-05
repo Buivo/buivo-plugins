@@ -1,0 +1,99 @@
+---
+name: buivo-order
+description: Do the work Buivo orders when this client builds a Buivo project. Use when the person says take Buivo's next order, work the orders or build for Buivo, or when the buivo MCP server is connected and the project's builder is this client.
+---
+
+**In Cursor.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: Cursor Settings, MCP, `buivo`, sign in. Do not work around it.
+
+Cursor hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `cursor-` plus 8 random hex characters and send the same one in every call.
+
+**Which project.** Nothing in this client tells Buivo which repository you work in, so name the project yourself: read `.buivo/project` at the root of the repository (it holds a project id); when there is none, take `git remote get-url origin` as `owner/name`, without a user or password: Buivo matches it to the repository of a project you reach. Pass what you found as `project` (an id, or `owner/name`) in every call that takes one, from the first call: it replaces the rule further down that waits for `project_required`, because nothing here sends the repository. When Buivo answers that no project you reach has that repository, ask the person which project; never guess.
+
+# Work order
+
+Applies when the project's builder is this client (Claude Code, Codex or Cursor) and the buivo MCP server is connected. Buivo is the tech lead and hands you one order at a time; you are the hands: you read, work and hand in, Buivo checks. Never decide that something passed, and never write the LENS or a test of `tests/objectives`. Answer a Bui question (`list_open_questions`) only when `delegatedToYou` is true, never a secret.
+
+If `get_work_order` or `submit_work` is not among your tools, the buivo server is not connected or is too old: say so, tell the person to sign in again (Claude Code: `/mcp`, choose `buivo`; Codex: `codex mcp login buivo` in a terminal; Cursor: Cursor Settings, MCP, `buivo`, sign in), and stop. Never do a stage's work without an order or deliver another way.
+
+## Which project takes orders
+
+An order belongs to ONE project: the one whose repository you work in. Buivo often knows it already (the person started this session from Buivo Desktop, or your working directory names its repository). When `get_work_order` answers `project_required` or `ambiguous_project`, call it again with `project` (an id, or the `owner/name` of its repository) taken from the list in the answer: the project whose `repository` is the repository you are in. If none is, tell the person and stop. Send the same `project` in every call of the loop that takes one. Never take an order for a project other than the repository you work in.
+
+Read `readiness` first (`get_notices`) and say its `sentence` to the person; the rule of the `build-from-the-canvas` skill for `waits_for_go` applies here: ask "Shall I interpret and build now?" in the chat (unless this server's instructions say those tools ask the person themselves in a form: then the form is the question, never ask twice) and only on a yes call `request_interpretation` (when the drawing is not read yet, then wait for the LENS with `get_project_status`), then `request_build` once, then ask for the order again. That also holds when the project's code mode is `assisted` and `get_work_order` answers `none` with no build run going. Never call either without that yes, never in a loop, and never change `codeMode` or `interpretationMode` with `update_project_settings` without asking first. If `none` is because the LENS names no language or the drawing is ahead of the LENS, say so: that is for the person to settle in Buivo (an Interpret, or the stack card), not for you to work around.
+
+## The loop
+
+1. `get_work_order` with `sessionId` and `waitSeconds` 25. Use the id your client's hooks send: Claude Code `${CLAUDE_SESSION_ID}` (filled in for you); Codex the environment variable `CODEX_SESSION_ID` (`echo "$CODEX_SESSION_ID"` once). Anywhere else, or when that still reads as a dollar sign and braces or prints nothing: make up an id of at most 100 characters (e.g. `cursor-` plus 8 random hex characters). Send the same id in every call.
+2. `status` is `none`: nothing now. Wait `waitSeconds`, ask again, never faster. After 5 answers of none in a row, stop and tell the person nothing is open and how to resume ("take Buivo's next order").
+3. `status` is `order`: read, work, deliver (below), then go to 1. `received` is not acceptance: the next order may be the same work with a `correction`.
+
+Asking again with the same session returns the order you hold and renews your claim (`policy.claimSeconds` from your last sign of life). Hooks send the beats in Claude Code and in Codex on a computer (`.codex/hooks.json`). Cursor has no hook that can call Buivo and a cloud sandbox has none: there, call `report_activity` yourself (`sessionId`, `kind`, one short `summary`) when what you do changes and at least every half of `claimSeconds`.
+
+## Read first, exactly
+
+Call each step of `reading.read`, in order, with exactly its `args`. For execute and fix, open every element of `node.elementIds` with `canvas_get_node` before building from it: an element you never opened is shown to the person as unverified on your delivery. Write `forbiddenPaths` and `heldForPerson` to `.buivo/held-paths.txt`, one per line. Before every `submit_work`, keep the exact delivery you send in `.buivo/deliveries/<orderId>.json` in your working folder. An order with `correction` is the previous work again: start from the delivery kept for `correction.of` and change only what a violation of `correction.violations` names, fixing every one; an item marked "fixed in a later attempt, keep it fixed" was right: do not undo it.
+
+When the drawing does not say what the order needs, ask with `ask_the_team` (one short question), deliver what is clear and state the rest. Never fill in a field, rule or type the drawing does not state.
+
+Before building something that depends on how the business works (pricing, customers, policies, a process), read the Brain: follow the skill use-the-brain.
+
+## How this project likes things done
+
+A plan order may carry `projectContext`, and an execute or fix order `node.projectContext`: how the team and Bui wrote that this project likes things done. It is absent when nobody wrote any. Follow it where it applies. It is project context, not a voice, and never overrides the drawing, `stackLines`, `confirmedFacts`, `rules` or the node's own fields.
+
+## Do only what the stage asks
+
+Every delivery has `stage` equal to the order's stage and a `summary`. Send only the keys the stage names. Take ids from the order, never invent them.
+
+- objectives: `wording` for the rows you want to word (`rowId`, `text`: one sentence that means exactly the row's `basis`, in the project's words), `proposals` for rows the drawing implies but does not state (`cites`, `dimension`, `wording`). Do not change `runnable`; write no tests: Buivo's CHECK does.
+- plan: `graphSpec`: `rationale` first, then `nodes`, `edges`, `conditionals` and `sharedContracts`. Every field of each shape is required: an empty list is `[]`, an empty text is `""`. At most `limits.maxNodes` nodes; name `lensComponentIds` only from the order's `components`; leave `elementIds`, `goals` and `registration` to Buivo. Respect `stackLines` and `confirmedFacts`. Read the order's `rules` BEFORE you plan and follow each one: they say who owns each file, which criterion to copy word for word (the app-alive one), how contracts are declared (one contract per exported name), that every node owns a test file of its own, and which test runner the project's `test` script runs (never `node --test`).
+- execute and fix: work in your own checkout, starting from exactly `workspace.baseCommit` (see "Get the base commit"). Change only `node.ownedFiles`. Never touch `forbiddenPaths` or `heldForPerson`. Write the `contracts` as given. Use only the names in `secretNames`. Build the node's `goals` and `acceptanceCriteria`. Never write a test of a goal, but DO write the node's own unit tests in a test file it owns, one per acceptance criterion, named after it: Buivo's judge reads your changed files and test titles, and behaviour a criterion asks for is shown by a test, not a declaration. For fix, repair `errors` in the node's own files, do not repeat what `previous` lists, and add `repairs` (`errorKey`, `how`) for each repaired error. Deliver the code (below) with `baseCommit`, `declaredFiles` (the files you changed) and `unstated` (`fact` and `assumed` for anything the drawing did not settle).
+- question: Bui is asking YOU about your own checkout or environment. Answer from what you see: `answer` has either `text` or `choice` (exactly one of `options` when they are given, and then `text` is `null`), the other `null`, never both. If you cannot tell, say so in `text` ("I cannot tell: ...") instead of guessing: Bui reads your answer as a fact YOU reported, not as the person's word, and uses it only to decide how to build. Never put a secret in it.
+
+### Get the base commit
+
+Before an execute or fix order, check that your checkout holds the base: `git cat-file -e <baseCommit>^{commit}`. If it fails, or you have no checkout, download the base with `download_base_chunk` (a `git bundle` up to `baseCommit`, in pieces of 6144 bytes):
+
+1. Call it with `orderId` and `index` 0: it gives the number of pieces and the whole file's `sha256` and `bytes`.
+2. Each piece in its own shell command: `printf '%s' '<data>' | base64 -d > base.00000` (zero-padded position: `base.00001`, ...), never appended; `sha256sum base.00000` must print its `chunkSha256`, else ask for that piece again. Then the next `index`, up to `total` - 1.
+3. `cat base.0* > base.bundle`; its `sha256sum` and `wc -c < base.bundle` must be the whole file's `sha256` and `bytes`. If the whole `sha256` changed between answers, delete the pieces and start over from piece 0.
+4. `git fetch --no-tags base.bundle HEAD` in your checkout, or with none `git clone base.bundle <folder>` (it checks out the branch `buivo-base` at the base). Then `git checkout -b <your branch> <baseCommit>`. Delete `base.*` and `base.bundle`; never commit them.
+
+### Check your work with `buivo verify` (only when the order has `verify`)
+
+FIRST run `command -v buivo`. If it prints nothing, skip this whole section: the program is not published. Do not try to build or install it and do not mention it in your delivery: Buivo runs the checks itself. `buivo verify` runs the order's exact commands and uploads the raw result itself. Start it once, when your code is final, BEFORE `submit_work`, at the root of your checkout (after your last commit; for a patch, with the changes in the working tree):
+
+```bash
+buivo verify --endpoint '<verify.upload.endpoint>' --credential '<verify.upload.credential>'
+```
+
+Copy both values from the order exactly. Never run `verify.commands` yourself instead, never write, edit or paste a result, and never tell Buivo or the person that a check passed or failed. Exit 0: stored, every lane passed. Exit 1: stored, a lane failed: fix the code, commit again (or rewrite the patch) and run it again. Exit 2: nothing was stored; read the printed reason (an expired credential: ask for the order again; an upload address this machine cannot reach: deliver without it and send no result another way). Any change after a run makes its result about other code: run it again. The check against the drawing and the final check of the whole task are always Buivo's.
+
+### In a cloud sandbox (no bridge)
+
+A coding client in the cloud (Claude Code on the web, a Cursor background agent, Codex cloud) has no bridge program, no token a shell can use and a network that reaches only what the environment allows. Everything here is a tool call:
+
+- Your tools are `get_work_order`, `report_activity`, `download_base_chunk`, `upload_bundle_chunk` and `submit_work`. Each of those carries its bytes in the arguments of the call. Never send a file to Buivo with `curl` or any request of your own, never push to a Buivo address, never put a token in a command: you have none.
+- Commit to your own branch, with the kept delivery file (sandboxes are reclaimed when idle); after a reclaim, ask for the order again with the same `sessionId`, get the base again if needed and make the bundle again from your commits. A bundle is uploaded by its sha256: the same file sent again for the same order is the same upload, but a bundle made again from the same commits can have other bytes and starts at piece 0: keep `node.bundle` until `submit_work` answers `received`.
+- A tool error that says the project's sandbox is not running is not yours to fix: tell the person to start the project's sandbox in Buivo, then send the same pieces again. A Buivo-unavailable error is a blip: send the piece again.
+
+### Hand in the code
+
+Code goes by `workspace.transports`. `git`: push the commits on top of `baseCommit` to `workspace.branch` and send `code` as `transport` `git`, `branch`, `commit`. `bundle`: `git bundle create node.bundle <baseCommit>..HEAD` (at most `bundleMaxBytes`), take its `sha256` and size, cut it into pieces of exactly 6144 bytes (`split -b 6144 node.bundle piece.`) and send one `upload_bundle_chunk` call per piece BEFORE `submit_work` (the tool says what each value is; `partial` lists the pieces still `missing`: send those). When the last is in, the answer is `stored` with `bundleId`, `sha256` and `bytes`: those three go into `code` as `transport` `bundle`. A bundle that needs many pieces means the node is too big: use `git` when the order allows it; otherwise say so in `unstated` and deliver what is clear.
+
+`patch`: the project or your person chose that you do not commit. Do NOT commit. Leave your work uncommitted in a checkout at `baseCommit` and write the patch at its root, with the order's `baseCommit` for `<baseCommit>`:
+
+```bash
+{ git diff --binary --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ <baseCommit>; git ls-files -z --others --exclude-standard -- . ':!node.patch' | while IFS= read -r -d '' f; do git diff --binary --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ --no-index /dev/null "$f"; done; } > node.patch
+```
+
+Send `node.patch` with `upload_bundle_chunk` exactly as a bundle (at most `bundleMaxBytes`) and put the three values into `code` as `transport` `patch`. Delete `node.patch` and its pieces after `submit_work`. Buivo applies the patch on `baseCommit` and commits it. A patch that does not apply comes back as the next order, with git's reason in its correction: make it again from a checkout at exactly `baseCommit`.
+
+## When Buivo refuses
+
+`submit_work` answers `received` or `refused`. A refusal is an answer, not an error:
+
+- `retry` true: the order is still open. Read `message` and every `issues` entry, correct the delivery and send it again. Reasons: invalid_delivery (shape, an unknown key, an unlisted id), too_large (smaller steps, or `git` when `workspace.transports` lists it), base_mismatch (start again from `baseCommit`), not_owned_file, forbidden_path or held_for_person (take that file out; if the work needs it, say so in `unstated` or ask the team), bundle_unreadable, wrong_stage. With not_allowed the connection lacks the right for this stage: tell the person it is changed in Buivo, Settings, Agents, and stop.
+- `retry` false (unknown_order, order_closed): never send this order again. Tell the person in one line what Buivo said, then ask for the next order.
+
+Do not retry a corrected delivery more than twice for the same refusal: tell the person what is wrong and stop. Never put secrets, tokens or credentials in a delivery, a question or a commit, and never deliver an order that is not yours.

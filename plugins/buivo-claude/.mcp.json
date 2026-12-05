@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "buivo": {
+      "type": "http",
+      "url": "${user_config.buivo_url}/mcp",
+      "headersHelper": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/context.sh\""
+    }
+  }
+}

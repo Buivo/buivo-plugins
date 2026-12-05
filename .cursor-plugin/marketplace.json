@@ -1,0 +1,12 @@
+{
+  "name": "buivo-plugins",
+  "owner": { "name": "Buivo", "url": "https://buivo.ai" },
+  "metadata": { "description": "Buivo for Cursor. Buivo is the first workspace where teams and AI agents draw what gets built." },
+  "plugins": [
+    {
+      "name": "buivo",
+      "source": "plugins/buivo-cursor",
+      "description": "Draw how your app works with your team and agents, and Cursor builds from it. Draw to build, draw to production, draw to anything."
+    }
+  ]
+}

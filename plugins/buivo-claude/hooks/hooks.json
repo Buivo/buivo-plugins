@@ -1,0 +1,225 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"You are connected to Buivo through this plugin (the buivo MCP server). At the start of this session call get_notices and list_open_questions, then tell the person: first the readiness sentence in its own words (for waits_for_go ask in the chat Shall I interpret and build now? before any request_interpretation or request_build, except code_not_drawn: ask Shall I ask Bui to draw it from the code? before request_draw_from_code; skip the chat question when the instructions of the buivo MCP server say those tools ask in a form); then, if Bui has open questions nobody resolved, how many. For each one either ask the person here in the chat, or, when the person told you to answer them or it has delegatedToYou true, answer it with answer_question using only what the LENS, the canvas and the code state: never invent an answer, leave a question about a private value to the person. Only when the person tells you in the chat to answer Bui questions yourself, call take_questions once and say which ones you took; never call it on your own. A line that starts with Buivo notices: says what changed. Whenever a shared visual space would help, even when the person does not name Buivo, suggest the Buivo canvas and use the draw-on-the-canvas skill. To build from the canvas use the build-from-the-canvas skill, and for orders the work-order skill. These skills come from the buivo MCP server: load them by name with the Skill tool, or read skill://<name>/SKILL.md from that server; if it lists none, follow the instructions of that server. Buivo finds the project from this working directory: pass project only when a tool answers project_required. If the server asks you to sign in, run /mcp once.\"}}'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/held-paths.sh\"",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "thinking",
+              "summary": "Working on a request",
+              "sessionId": "${session_id}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          },
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "get_notice_changes",
+            "input": {},
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_write",
+              "summary": "Edited a file",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}",
+              "path": "${tool_input.file_path}",
+              "cwd": "${cwd}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_write",
+              "summary": "Edited a file",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_read",
+              "summary": "Read a file",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}",
+              "path": "${tool_input.file_path}",
+              "cwd": "${cwd}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Glob|Grep",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_read",
+              "summary": "Searched the code",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "command",
+              "summary": "Ran a shell command",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "turn_end",
+              "summary": "Finished a turn",
+              "sessionId": "${session_id}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "TaskCreated": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "tool_call",
+              "summary": "Planned a task: ${task_subject}",
+              "sessionId": "${session_id}",
+              "toolName": "TaskCreate"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "tool_call",
+              "summary": "Completed a task: ${task_subject}",
+              "sessionId": "${session_id}",
+              "toolName": "TaskUpdate"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "tool_call",
+              "summary": "A subagent finished",
+              "sessionId": "${session_id}",
+              "toolName": "Agent"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

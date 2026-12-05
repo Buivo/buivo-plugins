@@ -1,0 +1,53 @@
+{
+  "name": "buivo",
+  "version": "0.4.1",
+  "description": "Buivo is the first workspace where teams and AI agents draw what gets built: a multidimensional interface between people and AI, not a turn-based chat. From Codex, draw how your app works, its business logic, rules, processes, workflows and data, with your team and subagents, and your agent builds from it. See what it is building, ask for explanations and debate proposals. Draw to build, draw to production, draw to anything.",
+  "author": {
+    "name": "Buivo"
+  },
+  "keywords": [
+    "buivo",
+    "draw-to-build",
+    "draw-to-production",
+    "draw-to-anything",
+    "multidimensional-interface",
+    "workspace",
+    "ai-agents",
+    "coding-agent",
+    "subagents",
+    "team",
+    "multiplayer",
+    "collaboration",
+    "business-logic",
+    "processes",
+    "workflows",
+    "flows",
+    "architecture",
+    "planning",
+    "work-orders",
+    "deployments",
+    "production",
+    "canvas",
+    "ai-interface",
+    "brain",
+    "knowledge-base",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Buivo",
+    "shortDescription": "Draw what gets built",
+    "longDescription": "Buivo is the first workspace where teams and AI agents draw what gets built: a multidimensional interface between people and AI, not a turn-based chat. From Codex, draw how your app works (business logic, rules, processes, workflows, data) with your team, take work orders and build from them, see what is being built, explain and debate proposals, answer the questions your team left, and take it to production. Draw to build, draw to production, draw to anything.",
+    "developerName": "Buivo",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Show the Buivo status of this project",
+      "Take Buivo's next order",
+      "What is Bui waiting on?"
+    ],
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

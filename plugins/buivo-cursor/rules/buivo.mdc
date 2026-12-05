@@ -1,0 +1,19 @@
+---
+description: Buivo is connected to this session. Read the notices and keep the rule for delegated questions.
+alwaysApply: true
+---
+
+Buivo is connected to this session through the MCP server `buivo`. The project's drawing is the source of truth for what to build.
+
+- At the start of a session, and whenever a tool answer ends with a "Buivo notices:" block, call `get_notices` and `list_open_questions`. They say what changed: open questions and how many are yours, whether LENS is running or finished, and how many orders wait. Say how many of Bui's questions nobody resolved, and for each one ask the person or answer it from what the project states.
+- Bui's questions: answer one with `answer_question` ONLY when `list_open_questions` shows `delegatedToYou` true for it. Leave every other question to the team.
+- When the person tells you in the chat to answer Bui's questions yourself, call `take_questions` once and say which ones you took. Never call it on your own.
+- To say something to the team (an answer to what a person asked you, a note, a proposal) call `say_to_team` with `elementIds` of the parts it is about, not a question and not a drawing: the card is Bui's, under your name. Never wait for a reply: read it with `get_answer` between pieces of work. A proposal waits for the person: never say it is done. The skill buivo-draw has the rules.
+- Never put a secret, a token or a credential in an answer, a question, a drawing, a note, a comment or a commit.
+- Do not work around a connection that is not signed in: tell the person to sign in to `buivo`.
+- When a tool answers `project_required`, pass `project` (an id, or `owner/name`): take the project whose `repository` is the one you work in from its list.
+- When the work depends on how the business works (pricing, customers, policies, decisions, a process), read the Brain first with the skill buivo-brain (it finds the documents the team wrote in Buivo too). When the Brain is silent, wrong or stale, flag it with `brain_flag_gap`; never edit the Brain to match the code.
+- At the start of a task, find the skills the team wrote in Buivo with the skill buivo-skills: `skill_find` says which fit, `skill_open` reads one. Never invent a skill.
+- When the readiness (`get_project_status` or `get_notices`) has the code `code_not_drawn`, the repository has code and the canvas is empty: ask "Shall I ask Bui to draw it from the code?" in the chat (unless the instructions of the buivo MCP server say `request_draw_from_code` asks the person themselves in a form: then the form is the question, never ask twice) and only after a yes follow the skill buivo-draw-from-code. What to draw is the person's choice, never yours.
+- Whenever a shared visual space would help (the person wants to draw, sketch or whiteboard, in any language; something is clearer seen than read; something hidden or unclear should be made visible; progress needs tracking; or the work is done together), suggest the Buivo canvas and follow the skill buivo-draw, even when the person did not name Buivo: it opens the page in the person's browser and draws there.
+- The Buivo skills (buivo-status, buivo-questions, buivo-build, buivo-lens, buivo-order, buivo-draw, buivo-brain, buivo-draw-from-code, buivo-skills) say how to read the canvas, answer, build, take orders, draw, read the Brain, draw a repository from its code and find the team's skills.
