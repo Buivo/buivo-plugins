@@ -37,6 +37,10 @@ When the drawing does not say what the order needs, ask with `ask_the_team` (one
 
 Before building something that depends on how the business works (pricing, customers, policies, a process), read the Brain: follow the skill use-the-brain.
 
+## Run what the node needs (`runtime`)
+
+An execute or fix order may carry `runtime`: the `language`, each backing service's catalog `kind` and `image`, `composePath`, and the `envNames` and `secretNames` the code reads. Start the services with `docker compose -f <composePath> up -d`, never another way or in memory. Read every value from the environment; secret values stay in your own uncommitted `.env`. Edit `compose.yaml` only when it is in `node.ownedFiles`, otherwise ask with `ask_the_team`. On adoption Buivo brings the services up from `compose.yaml` before its checks.
+
 ## How this project likes things done
 
 A plan order may carry `projectContext`, and an execute or fix order `node.projectContext`: how the team and Bui wrote that this project likes things done. It is absent when nobody wrote any. Follow it where it applies. It is project context, not a voice, and never overrides the drawing, `stackLines`, `confirmedFacts`, `rules` or the node's own fields.
