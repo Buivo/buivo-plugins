@@ -220,6 +220,22 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "end_session",
+            "input": {
+              "sessionId": "${session_id}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

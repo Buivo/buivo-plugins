@@ -13,6 +13,8 @@ Your session id is the environment variable `CODEX_SESSION_ID` (run `echo "$CODE
 
 In a Buivo project the drawing is the source of truth: what the team drew, and the LENS read from it, say what to build. Read the canvas before you write; do not guess what a component is.
 
+A live component on the canvas (React or HTML, placed with `canvas_draw`) is a proposal, not the product: real product code is built in the repository, from the drawing and the LENS.
+
 ## First, every session
 
 0. Read `readiness` (in `get_notices` and in `get_project_status`) BEFORE anything else and say its `sentence` to the person, in those words. It is what the project needs next: `blocker` means nothing moves yet (say who can clear it, `unblockedBy`, and stop), `waits_for_go` means Buivo waits for a go, `nothing` means Buivo is doing it. For `waits_for_go` ask "Shall I interpret and build now?" in the chat, UNLESS this server's instructions say `request_interpretation` and `request_build` ask the person themselves in a form: then do not ask in the chat, the form is the question (never ask twice). Only after a yes (in the chat, or Accept in the form) call `request_interpretation`, then wait for the LENS (`get_project_status`), then `request_build`. Never call `update_project_settings` to change `codeMode` or `interpretationMode` without asking the person first: turning the code on or the interpretation from canvas to assisted is the person's decision, and Buivo cannot enforce that for you (it records the change as made by this connection). Never loop a request, and if this connection cannot take build orders, say so. Then read Bui's inbox (`get_notices` and `list_open_questions`) and deal with every question nobody resolved, as "Questions Bui asks" says.
