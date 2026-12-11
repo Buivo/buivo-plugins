@@ -30,8 +30,8 @@ The Brain is silent, the code contradicts it, or a claim is stale: call `brain_f
 
 ## Create or draw on a Brain page
 
-1. `list_pages`: each page says its `level`, `canEdit` and `kind` (`brain` or `custom` for the Brain). Check `canEdit` first.
-2. A new page: `create_canvas` with `kind` `brain` or `custom`, a `level` (`project`, `workspace` or `organization`) and a `name`. The person must be allowed to create at that level; the error names the level refused.
+1. `list_pages`: each page says its `level`, `canEdit` and `kind` (`brain` or `custom` for the Brain; `cockpit` is a log of a coding session, not part of what the project means, so never knowledge). Check `canEdit` first.
+2. A new page: `create_canvas` with `kind` `brain`, a `level` (`project`, `workspace` or `organization`) and a `name`. The person must be allowed to create at that level; the error names the level refused.
 3. Draw on a page you can edit with `canvas_draw` or the `buiquill_*` tools, as the skill buivo-draw or the command draw says. What you draw is a proposal that waits for a person to keep it.
 4. A level where `canEdit` is false is read-only: do not draw there, flag with `brain_flag_gap`.
 

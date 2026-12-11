@@ -49,7 +49,7 @@ Then go on with the drawing; never hold the drawing back for these.
 
 ## 2. The page
 
-`list_pages` in that project. Use a page that already holds this drawing; otherwise `create_page` with a name for what is drawn (`Login flow`). Then `read_page` the page you draw on, so you never draw twice what is already there. With several pages, every tool needs `page`.
+`list_pages` in that project. Use a page that already holds this drawing; otherwise `create_page` with a name for what is drawn (`Login flow`). Then `read_page` the page you draw on, so you never draw twice what is already there. With several pages, every tool needs `page`. Never draw the design on a page of kind `cockpit`: it is a log of a coding session, not part of what the project means.
 
 ## 3. Open it for the person
 
@@ -181,16 +181,18 @@ Everything a person can do with the canvas tools, you can do with `canvas_draw`.
 - **Art.** The `art` op places what a person places from the "+" menu: a `sticker`, a `doodle`, a `stamp`, a `seal`, `tape`, a `squiggle` or an art `arrow`, by its catalog `name` (a stamp preset such as `stamp-approved`), `at` a point or `beside` an element, with `size`, `rotation`, a stamp's or seal's `text` and a stamp's `ink`. A wrong name is refused with the names that kind has.
 - **Arrows.** An arrow ends on elements (`ref` or `elementId`) and carries a verb in `label`. Its `head` is `end` (the default), `both` (a two-way arrow) or `none` (a plain line). Its `headKind` is `open` (the default V: an async message, a reply, a dependency), `closed` (a hollow triangle: a generalisation, a realisation) or `filled` (a call that waits for its answer). Its line can be `dash`ed in `style` (a reply, an async message, a dependency) or dotted (an association, a data flow), and `via` bends it through points (a self-message loops out of its lifeline and back). Draw every relation as one arrow, never as a line plus a drawn head: only an arrow is read as a relation, with its words.
 - **Groups.** The `group` op ties elements together without a frame: they select and move as one.
-- **Slabs.** The `slab` op is a named work surface round the pieces of one piece of work; the hand makes its box from its `members`.
+- **Slabs.** The `slab` op is a named work surface round the pieces of one piece of work; the hand makes its box from its `members`. Draw into a slab that already stands with `inside` (below, "Keep the page ordered"), and edit a slab as a person does with its border: `update` with the slab's `elementId` as `target`.
 - **Slab links.** A slab link is the chip beside a slab that opens another slab, on this page or another page (`to` takes the `slabId`, and the `pageId` when it is on another page).
 - **Components and media.** A `component` is running code, in React or HTML (below); `media` places an image, a web page or a video from an https URL.
-- **Change and erase.** `update` moves, resizes, re-words and re-styles what you drew, turns it (`rotation`, degrees) and brings it to the `front` or sends it to the `back` (`z`). `remove` is the eraser: erase your own mistake and draw it right, rather than leaving it.
+- **Change and erase.** `update` moves, resizes, re-words and re-styles what you drew, turns it (`rotation`, degrees) and brings it to the `front` or sends it to the `back` (`z`). On a slab it takes `box` (its `x` and `y` move it with all it holds, its `w` and `h` resize its frame only: send them in separate updates), `label` (rename it) and `fit: true` (fit its frame to what is in it). `remove` is the eraser: erase your own mistake and draw it right, rather than leaving it; after it, the hand shrinks your own slab to fit what is left, and `update` with `fit: true` does it for a slab you may edit that stayed loose.
 
 ### Keep the page ordered
 
 - One slab per piece of work, named in the person's words ("Checkout flow"): a story goes in its `slab`; a piece drawn with `canvas_draw` goes in a `slab` of its own, with every member you drew.
 - Line the slabs up on the page, left to right and top to bottom in reading order, apart from each other; never scatter pieces between them. Link slabs that continue each other with a slab link instead of a long arrow across the page.
-- Never put a piece inside a slab that is not yours, and never move a person's slab.
+- Work that belongs in a slab is drawn INTO it: give the piece `inside` (the slab's `elementId`, from `page_geometry`; a `shape`, `text`, `note`, `media`, `component`, `freehand`, `art` or `diagram` takes it, one slab per call). The hand finds the free room inside the slab, or right beside what it holds, and GROWS the slab to hold the piece, never over anything that is not in it; do not draw the flow beside its slab and leave the slab as it was. Where a slab cannot grow (it would cover something, or it is not yours to resize) the piece is refused and the answer says why.
+- You may resize, rename and fit the slabs you own, as a person drags a border: `update` with the slab as `target` and `box` (`w` and `h` resize the frame, `x` and `y` move it), `label` or `fit: true`. A resize never cuts something out of the slab. The answer's `slabsChanged` lists each slab that changed (its box before and after, and why: grown to fit, shrunk to fit, resized, renamed), and `leftSlabs` the ones that stayed and why: read the page again after.
+- The same rule of ownership as everywhere: only a slab that is yours (or one the person let you edit) takes your work or your resize, rename or fit; never put a piece inside a person's slab, and never move a person's slab, without that.
 - Once two or more slabs of yours stand on the page, tidy them with the `organise` action of `canvas_draw`: it has no fields (the call's `why` says why you tidy), and the hand lines up the slabs you drew in reading order, in rows on the grid, the gap apart. The answer's `movedSlabIds` says which moved and `leftSlabs` which stayed and why (what stands in the place it would go, or it is no longer yours). It never moves a slab or an element a person made, so do not drag slabs about by hand to tidy them, and read the page again after it.
 
 ### Components

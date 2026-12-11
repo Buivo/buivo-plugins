@@ -10,6 +10,26 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-session-start.sh\" claude_code",
+            "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SessionStart",
+            "timeout": 3
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -20,6 +40,82 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/held-paths.sh\"",
             "timeout": 2
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_write",
+              "summary": "Editing a file",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}",
+              "path": "${tool_input.file_path}",
+              "cwd": "${cwd}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_read",
+              "summary": "Reading a file",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}",
+              "path": "${tool_input.file_path}",
+              "cwd": "${cwd}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Glob|Grep",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "file_read",
+              "summary": "Searching the code",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_activity",
+            "input": {
+              "kind": "command",
+              "summary": "Running a shell command",
+              "sessionId": "${session_id}",
+              "toolName": "${tool_name}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
           }
         ]
       }
@@ -46,6 +142,15 @@
             "input": {},
             "onFailure": "continue",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" UserPromptSubmit",
+            "timeout": 3
           }
         ]
       }
@@ -144,6 +249,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" PostToolUse",
+            "timeout": 3
+          }
+        ]
       }
     ],
     "Stop": [
@@ -160,6 +274,15 @@
             },
             "onFailure": "continue",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" Stop",
+            "timeout": 3
           }
         ]
       }
@@ -219,6 +342,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SubagentStop",
+            "timeout": 3
+          }
+        ]
       }
     ],
     "SessionEnd": [
@@ -233,6 +365,37 @@
             },
             "onFailure": "continue",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SessionEnd",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SubagentStart",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" Notification",
+            "timeout": 3
           }
         ]
       }

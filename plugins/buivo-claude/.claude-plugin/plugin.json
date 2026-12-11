@@ -1,7 +1,7 @@
 {
   "name": "buivo",
   "displayName": "Buivo",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Buivo is the first workspace where teams and AI agents draw what gets built: a multidimensional interface between people and AI, not a turn-based chat. From Claude Code, draw how your app works, its business logic, rules, processes, workflows and data, with your team and subagents, and your agent builds from it. See what it is building, ask for explanations and debate proposals. Draw to build, draw to production, draw to anything.",
   "author": {
     "name": "Buivo",
