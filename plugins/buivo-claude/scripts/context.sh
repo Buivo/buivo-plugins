@@ -18,8 +18,12 @@
 #   {"X-Buivo-Project":"<id>"}               when <dir>/.buivo/project holds a valid project id (this wins over everything)
 #   {"X-Buivo-Repo":"owner/name,owner/name"} the git remotes of <dir>: every remote, as owner/name, lowercase, no duplicates, 8 at most
 #   {}                                       anything else: no folder found, a garbled argument, no file, no repository, no usable remote
+# and, beside either, how the session stands with the Buivo Workroom (`workroom-hook.ts` of the contract):
+#   "X-Buivo-Workroom":"helper"              Claude Code runs under Buivo's helper: BUIVO_WORKROOM_SOCKET, in the environment Claude Code gives this
+#                                            script, names a socket. The helper feeds the Workroom, so the plugin's own hook calls record nothing there
+#   "X-Buivo-Workroom":"declined"            <dir>/.buivo/declined is there: the person chose "Not in this project", so no session opens by itself here
 #
-# It reads nothing but <dir>/.buivo/project and the git remotes of <dir>. It never prints the userinfo of a remote (a user, a password or
+# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir> and whether BUIVO_WORKROOM_SOCKET is a socket. It never prints the userinfo of a remote (a user, a password or
 # a token before the @ of a URL): the host part of every URL is discarded, never parsed. Limit of the argument form: a project path with a
 # literal `$`, a backtick or a double quote in it is changed by the shell before this script sees it; it then names no directory, or another
 # one, and the answer is `{}` or a wrong hint that the server checks against the person's grant.
@@ -37,9 +41,24 @@ GIT_SECONDS=3
 ID_CHARACTERS_MAX=64
 ANCESTORS_READ=4
 
-none() {
-  printf '{}\n'
+# The Workroom pair, with its leading comma, or nothing: the helper first (it holds whatever the folder says), then the person's "Not in this project".
+workroom_pair() {
+  if [ -S "${BUIVO_WORKROOM_SOCKET:-}" ]; then
+    printf ',"X-Buivo-Workroom":"helper"'
+  elif [ -n "${project_dir:-}" ] && [ -e "$project_dir/.buivo/declined" ]; then
+    printf ',"X-Buivo-Workroom":"declined"'
+  fi
+}
+
+# Prints the answer: `$1` is the project pair (`"X-Buivo-Project":"<id>"` or `"X-Buivo-Repo":"<list>"`) or empty, then the Workroom pair. Exits 0.
+answer() {
+  pairs="$1$(workroom_pair)"
+  printf '{%s}\n' "${pairs#,}"
   exit 0
+}
+
+none() {
+  answer ''
 }
 
 # Sets `repository` to the lowercase owner/name of a remote URL, or returns 1 when the URL names no hosted repository.
@@ -134,8 +153,7 @@ if [ -f "$id_file" ]; then
     '' | *[!A-Za-z0-9_.:-]*) ;;
     *)
       if [ "${#project_id}" -le "$ID_CHARACTERS_MAX" ]; then
-        printf '{"X-Buivo-Project":"%s"}\n' "$project_id"
-        exit 0
+        answer "\"X-Buivo-Project\":\"$project_id\""
       fi
       ;;
   esac
@@ -169,5 +187,4 @@ for remote_name in $remote_names; do
 done
 
 [ -n "$repositories" ] || none
-printf '{"X-Buivo-Repo":"%s"}\n' "$repositories"
-exit 0
+answer "\"X-Buivo-Repo\":\"$repositories\""

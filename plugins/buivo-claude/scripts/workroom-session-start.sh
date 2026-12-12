@@ -1,23 +1,48 @@
 #!/bin/sh
-# The SessionStart hook that asks, once, whether to open this session in Buivo as a shared, visual space (the Workroom).
+# The SessionStart hook that invites the person, once, to open this session in the Buivo Workroom, as a question with three options.
 #
 # Usage: sh workroom-session-start.sh [client]     (`claude_code`, the default, or `codex`; the hook JSON arrives on stdin)
 #
-# It prints one paragraph of plain text, which the client adds to the session's context, and only when the folder has neither
-# `.buivo/project` (already tied to a Buivo project) nor `.buivo/declined` (the person said no before). Otherwise it prints nothing. It takes
-# the session id from the hook JSON, so the client can hand it to `start_workroom_session` as `clientSessionId`: the same id the hooks
-# forward, which is how Buivo ties the events to the session. It reads nothing else, uses no network and always exits 0.
+# It prints plain text, which the client adds to the session's context: the invitation in English (the client translates it into the person's
+# language), how to ask it (Claude Code: its AskUserQuestion tool; a client with no question tool: a numbered list answered with one digit) and
+# what to do with each answer. It prints only when the folder has neither `.buivo/project` (tied to a Buivo project: there the session opens in
+# the Workroom by itself, at the first hook call that reaches Buivo) nor `.buivo/declined` (the person chose "Not in this project" before), and
+# when the session is not already in a Workroom (the helper that Buivo Desktop starts puts its socket in BUIVO_WORKROOM_SOCKET and opens the
+# session itself, so asking again would make a second page). A folder that is tied to a project only by its repository is known to Buivo, not
+# here: the text tells the client not to ask when the answer of the first prompt's hook says the session opened by itself. Otherwise it prints
+# nothing. It takes the session id from the hook JSON, so the client can hand it to `start_workroom_session` as `clientSessionId`: the same id
+# the hooks send, which is how Buivo ties the events to the session. It reads nothing else, uses no network and always exits 0.
 
 exec 2>/dev/null
 client=${1:-claude_code}
 case $client in
-  claude_code | codex) ;;
+  claude_code)
+    how='Ask it with the AskUserQuestion tool: header Workroom, the heading and the text as the question, the three options as its options with their descriptions, one choice. That tool waits for the answer, so read no file and run no other tool before it. If you do not have that tool, write the heading and the text, then the options as a numbered list from 1 to 3, ask the person to answer with one digit, and end your turn there.'
+    ;;
+  codex)
+    how='If you have a tool that asks the person a question with choices, ask it with that tool, the three options as its choices, and read no file and run no other tool before the answer. Otherwise write the heading and the text, then the options as a numbered list from 1 to 3, ask the person to answer with one digit, and end your turn there.'
+    ;;
   *) exit 0 ;;
 esac
 [ ! -e .buivo/project ] && [ ! -e .buivo/declined ] || exit 0
+[ ! -S "${BUIVO_WORKROOM_SOCKET:-}" ] || exit 0
 
 session_id=$(head -c 65536 | sed -n 's/.*"session_id" *: *"\([A-Za-z0-9_.:-]*\)".*/\1/p' | head -n 1)
 [ -n "$session_id" ] || exit 0
 
-printf '%s\n' "Buivo Workroom. Before anything else, ask the person once, in the chat: Open this session in Buivo as a shared, visual space? Never ask it again in this session. If the answer is yes, call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id (optional: name, pageId, private), then open the url it returns in the browser (open on macOS, xdg-open on Linux) and tell the person the url. If the tool says the repository is not connected, tell the person to connect one, or to let Buivo create it, and wait for them. If the answer is no, create the file .buivo/declined (an empty file; make the folder .buivo first if it is missing) and say nothing more about it. Publish artifacts (HTML or React) as live components on the canvas with canvas_draw action component, instead of leaving them only in the chat. Never write a secret."
+printf '%s\n' \
+  "Buivo Workroom invitation. When the person sends their first message, before you act on it, ask them the question below. Ask it once and never again in this session. Translate it into the language the person writes in; keep the name Workroom. If the context of that first message has a line that starts with Buivo Workroom: and says this session opened by itself, do not ask: give the person its link once, in one line. $how" \
+  '' \
+  'Heading: Open this session in the Workroom?' \
+  'Text: The Workroom is a page of your Buivo project that shows this session as it happens: your prompts, my answers, the commands I run and every file I change. Your teammates can follow it too. For example: you ask for a refactor, and on the board you and your team watch each file it touches as it happens. Nothing of this session goes to the Workroom until you choose to open it, and you can stop it at any time.' \
+  'Options:' \
+  '1. Open in the Workroom: show this session live on a Workroom page of this project.' \
+  '2. Not now: keep working here; I will ask again in the next session.' \
+  '3. Not in this project: never ask again in this folder.' \
+  '' \
+  "After the answer, carry out the person's first message right away, as if they had just sent it. An answer that is none of the three options (another digit, or their own words) counts as Not now, and their words are their request." \
+  "- Open in the Workroom: call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id (optional: name, pageId, private), open the url it returns in the browser (open on macOS, xdg-open on Linux) and give the person the url. When its answer has a nextStep (the project has no repository yet), tell the person that sentence. When the tool refuses (for example, the plan has no coding clients), tell the person why in one sentence. Then say in one line that the session shows live on that page from now on, and that seeing its terminal on the board and taking instructions typed on the board come when Buivo Desktop starts the client (its Start task)." \
+  '- Not now: say nothing more about it.' \
+  '- Not in this project: create the file .buivo/declined (an empty file; make the folder .buivo first if it is missing) and say nothing more about it.' \
+  'Publish artifacts (HTML or React) as live components on the canvas with canvas_draw action component, instead of leaving them only in the chat. Never write a secret.'
 exit 0

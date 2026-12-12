@@ -8,8 +8,8 @@
 #   [json]   the event as an argument, for a client that gives it that way (Codex `notify` appends it); with no third argument the event is read
 #            from stdin, which is how hooks give it
 #
-# The helper (`buivo run claude`) puts the path of its local unix socket in BUIVO_WORKROOM_SOCKET. When that variable does not name a socket,
-# this person is not in a Workroom session: the script returns at once. These hooks run in every folder the person works in, so the script
+# The helper (`buivo-session`, which Buivo Desktop's Start task runs the client in) puts the path of its local unix socket in BUIVO_WORKROOM_SOCKET.
+# When that variable does not name a socket, the client does not run under the helper: the script returns at once. These hooks run in every folder the person works in, so the script
 # prints nothing, never fails and never waits more than two seconds, whatever happens. It talks to the local socket only, never to the network;
 # the helper numbers, redacts and uplinks the event.
 

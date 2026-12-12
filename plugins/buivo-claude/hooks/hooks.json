@@ -126,11 +126,12 @@
           {
             "type": "mcp_tool",
             "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
+            "tool": "report_session_event",
             "input": {
-              "kind": "thinking",
-              "summary": "Working on a request",
-              "sessionId": "${session_id}"
+              "event": "UserPromptSubmit",
+              "sessionId": "${session_id}",
+              "cwd": "${cwd}",
+              "prompt": "${prompt}"
             },
             "onFailure": "continue",
             "timeout": 5
@@ -153,97 +154,45 @@
             "timeout": 3
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/prompt-routing.sh\"",
+            "timeout": 3
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "mcp_tool",
             "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
+            "tool": "report_session_event",
             "input": {
-              "kind": "file_write",
-              "summary": "Edited a file",
+              "event": "PostToolUse",
               "sessionId": "${session_id}",
+              "cwd": "${cwd}",
               "toolName": "${tool_name}",
-              "path": "${tool_input.file_path}",
-              "cwd": "${cwd}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_write",
-              "summary": "Edited a file",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_read",
-              "summary": "Read a file",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}",
-              "path": "${tool_input.file_path}",
-              "cwd": "${cwd}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Glob|Grep",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_read",
-              "summary": "Searched the code",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "command",
-              "summary": "Ran a shell command",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}"
+              "toolInput": "${tool_input}",
+              "toolResponse": "${tool_response}",
+              "durationMs": "${duration_ms}",
+              "agentId": "${agent_id}",
+              "command": "${tool_input.command}",
+              "filePath": "${tool_input.file_path}",
+              "notebookPath": "${tool_input.notebook_path}",
+              "oldString": "${tool_input.old_string}",
+              "newString": "${tool_input.new_string}",
+              "content": "${tool_input.content}",
+              "newSource": "${tool_input.new_source}",
+              "pattern": "${tool_input.pattern}",
+              "description": "${tool_input.description}",
+              "responseType": "${tool_response.type}",
+              "stdout": "${tool_response.stdout}",
+              "stderr": "${tool_response.stderr}"
             },
             "onFailure": "continue",
             "timeout": 5
@@ -260,17 +209,61 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_session_event",
+            "input": {
+              "event": "PostToolUseFailure",
+              "sessionId": "${session_id}",
+              "cwd": "${cwd}",
+              "toolName": "${tool_name}",
+              "toolInput": "${tool_input}",
+              "durationMs": "${duration_ms}",
+              "agentId": "${agent_id}",
+              "command": "${tool_input.command}",
+              "filePath": "${tool_input.file_path}",
+              "notebookPath": "${tool_input.notebook_path}",
+              "oldString": "${tool_input.old_string}",
+              "newString": "${tool_input.new_string}",
+              "content": "${tool_input.content}",
+              "newSource": "${tool_input.new_source}",
+              "pattern": "${tool_input.pattern}",
+              "description": "${tool_input.description}",
+              "error": "${error}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" PostToolUseFailure",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
           {
             "type": "mcp_tool",
             "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
+            "tool": "report_session_event",
             "input": {
-              "kind": "turn_end",
-              "summary": "Finished a turn",
-              "sessionId": "${session_id}"
+              "event": "Stop",
+              "sessionId": "${session_id}",
+              "cwd": "${cwd}",
+              "lastAssistantMessage": "${last_assistant_message}",
+              "backgroundTasks": "${background_tasks}",
+              "sessionCrons": "${session_crons}"
             },
             "onFailure": "continue",
             "timeout": 5
@@ -325,18 +318,51 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:buivo:buivo",
+            "tool": "report_session_event",
+            "input": {
+              "event": "SubagentStart",
+              "sessionId": "${session_id}",
+              "cwd": "${cwd}",
+              "agentId": "${agent_id}",
+              "agentType": "${agent_type}"
+            },
+            "onFailure": "continue",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStart",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
     "SubagentStop": [
       {
         "hooks": [
           {
             "type": "mcp_tool",
             "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
+            "tool": "report_session_event",
             "input": {
-              "kind": "tool_call",
-              "summary": "A subagent finished",
+              "event": "SubagentStop",
               "sessionId": "${session_id}",
-              "toolName": "Agent"
+              "cwd": "${cwd}",
+              "agentId": "${agent_id}",
+              "agentType": "${agent_type}",
+              "lastAssistantMessage": "${last_assistant_message}",
+              "backgroundTasks": "${background_tasks}",
+              "sessionCrons": "${session_crons}"
             },
             "onFailure": "continue",
             "timeout": 5
@@ -359,9 +385,11 @@
           {
             "type": "mcp_tool",
             "server": "plugin:buivo:buivo",
-            "tool": "end_session",
+            "tool": "report_session_event",
             "input": {
-              "sessionId": "${session_id}"
+              "event": "SessionEnd",
+              "sessionId": "${session_id}",
+              "cwd": "${cwd}"
             },
             "onFailure": "continue",
             "timeout": 5
@@ -373,17 +401,6 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SessionEnd",
-            "timeout": 3
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStart",
             "timeout": 3
           }
         ]
