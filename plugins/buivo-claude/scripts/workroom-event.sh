@@ -1,20 +1,20 @@
 #!/bin/sh
-# Forwards what the client does to the Buivo helper running on this computer, so the session shows up live on its Cockpit canvas.
+# Forwards what the client does to the Buivo helper running on this computer, so the session shows up live on its Workroom canvas.
 #
-# Usage: sh cockpit-event.sh <event> [client] [json]
+# Usage: sh workroom-event.sh <event> [client] [json]
 #   <event>  the hook event (UserPromptSubmit, PostToolUse, Stop, SubagentStart, SubagentStop, Notification, SessionStart, SessionEnd), or
 #            `notify` for the program Codex runs when a turn ends
 #   [client] `claude_code` (default) or `codex`
 #   [json]   the event as an argument, for a client that gives it that way (Codex `notify` appends it); with no third argument the event is read
 #            from stdin, which is how hooks give it
 #
-# The helper (`buivo run claude`) puts the path of its local unix socket in BUIVO_COCKPIT_SOCKET. When that variable does not name a socket,
-# this person is not in a Cockpit session: the script returns at once. These hooks run in every folder the person works in, so the script
+# The helper (`buivo run claude`) puts the path of its local unix socket in BUIVO_WORKROOM_SOCKET. When that variable does not name a socket,
+# this person is not in a Workroom session: the script returns at once. These hooks run in every folder the person works in, so the script
 # prints nothing, never fails and never waits more than two seconds, whatever happens. It talks to the local socket only, never to the network;
 # the helper numbers, redacts and uplinks the event.
 
 exec >/dev/null 2>&1
-[ -S "${BUIVO_COCKPIT_SOCKET:-}" ] || exit 0
+[ -S "${BUIVO_WORKROOM_SOCKET:-}" ] || exit 0
 
 event=$1
 client=${2:-claude_code}
@@ -26,7 +26,7 @@ case $client in
 esac
 
 forward() {
-  curl --silent --max-time 2 --unix-socket "$BUIVO_COCKPIT_SOCKET" -X POST -H "Content-Type: application/json" --data-binary @- "http://cockpit/hook?client=$client&event=$event"
+  curl --silent --max-time 2 --unix-socket "$BUIVO_WORKROOM_SOCKET" -X POST -H "Content-Type: application/json" --data-binary @- "http://workroom/hook?client=$client&event=$event"
 }
 
 if [ "$#" -ge 3 ]; then

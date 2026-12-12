@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-session-start.sh\" claude_code",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-session-start.sh\" claude_code",
             "timeout": 3
           }
         ]
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SessionStart",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SessionStart",
             "timeout": 3
           }
         ]
@@ -149,7 +149,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" UserPromptSubmit",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" UserPromptSubmit",
             "timeout": 3
           }
         ]
@@ -254,7 +254,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" PostToolUse",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" PostToolUse",
             "timeout": 3
           }
         ]
@@ -281,7 +281,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" Stop",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" Stop",
             "timeout": 3
           }
         ]
@@ -347,7 +347,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SubagentStop",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStop",
             "timeout": 3
           }
         ]
@@ -372,7 +372,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SessionEnd",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SessionEnd",
             "timeout": 3
           }
         ]
@@ -383,7 +383,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" SubagentStart",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStart",
             "timeout": 3
           }
         ]
@@ -394,7 +394,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/cockpit-event.sh\" Notification",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/workroom-event.sh\" Notification",
             "timeout": 3
           }
         ]

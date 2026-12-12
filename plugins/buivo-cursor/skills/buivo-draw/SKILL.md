@@ -49,7 +49,7 @@ Then go on with the drawing; never hold the drawing back for these.
 
 ## 2. The page
 
-`list_pages` in that project. Use a page that already holds this drawing; otherwise `create_page` with a name for what is drawn (`Login flow`). Then `read_page` the page you draw on, so you never draw twice what is already there. With several pages, every tool needs `page`. Never draw the design on a page of kind `cockpit`: it is a log of a coding session, not part of what the project means.
+`list_pages` in that project. Use a page that already holds this drawing; otherwise `create_page` with a name for what is drawn (`Login flow`). Then `read_page` the page you draw on, so you never draw twice what is already there. With several pages, every tool needs `page`. Never draw the design on a page of kind `workroom`: it is a log of a coding session, not part of what the project means.
 
 ## 3. Open it for the person
 
