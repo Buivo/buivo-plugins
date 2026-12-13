@@ -5,7 +5,7 @@ allowed-tools: mcp__plugin_buivo_buivo__get_work_order, mcp__plugin_buivo_buivo_
 
 Take Buivo's next order and do exactly the work it asks. Follow the `work-order` skill, which the buivo MCP server provides: it is the whole loop, and it holds every rule for each stage.
 
-1. Call `get_work_order` with `sessionId` `${CLAUDE_SESSION_ID}` and `waitSeconds` 25. When `status` is `none`, tell the person nothing is open and stop; do not wait in a loop.
+1. Call `get_work_order` with `sessionId` `${CLAUDE_SESSION_ID}` and `waitSeconds` 25. When `status` is `none`, tell the person nothing is open and stop; do not wait in a loop. When its `reason` is `another_connection_builds`, say that this project builds with another connection of their account (`why` names it) and that they can choose this one in Who builds.
 2. When `status` is `order`, call each step of `reading.read` in order with exactly its `args`, and open every element of `node.elementIds` with `canvas_get_node` before you build from it.
 3. Write `forbiddenPaths` and `heldForPerson` to `.buivo/held-paths.txt`, one per line, so the hook asks the person before an edit to one. Never change them.
 4. Do the work the stage names and nothing else, in your own checkout, starting from `workspace.baseCommit`. Never write the LENS or a test of `tests/objectives`.

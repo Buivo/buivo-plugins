@@ -14,16 +14,42 @@
 # that exists (Linux) and with `lsof -d cwd` otherwise (macOS). Nothing else of those processes is read: not their environment, not their
 # arguments. When it cannot be found, the answer is `{}`.
 #
-# Prints ONE flat JSON object of strings and always exits 0:
-#   {"X-Buivo-Project":"<id>"}               when <dir>/.buivo/project holds a valid project id (this wins over everything)
-#   {"X-Buivo-Repo":"owner/name,owner/name"} the git remotes of <dir>: every remote, as owner/name, lowercase, no duplicates, 8 at most
-#   {}                                       anything else: no folder found, a garbled argument, no file, no repository, no usable remote
+# Prints ONE flat JSON object of strings and always exits 0. What it says about the project is one of:
+#   "X-Buivo-Project":"<id>"                 when <dir>/.buivo/project holds a valid project id (this wins over everything)
+#   "X-Buivo-Repo":"owner/name,owner/name"   the git remotes of <dir>: every remote, as owner/name, lowercase, no duplicates, 8 at most
+#   (nothing)                                anything else: no folder found, a garbled argument, no file, no repository, no usable remote
+# and, ALWAYS, a report of where this session runs (the environment of the session: a fact read live, never configured, never an authority):
+#   "X-Buivo-Environment":"{\"markers\":[\"SSH_TTY\"],\"os\":\"linux\",\"hostname\":\"dev-box\"}"   compact JSON: `markers`, `os` and `hostname` when they have a safe shape
+# `markers` are the NAMES (never the values) of the environment variables from a fixed list that are set and not empty in this very process:
+# BUIVO_WORKSPACE, BUIVO_DESKTOP (Buivo Desktop sets it in the clients it opens), CLAUDE_CODE_REMOTE and CLAUDE_CODE_REMOTE_SESSION_ID (Claude Code on the
+# web; documented at https://code.claude.com/docs/en/env-vars), CODESPACES and CODESPACE_NAME (GitHub Codespaces; documented by GitHub), SSH_CONNECTION and
+# SSH_TTY (the OpenSSH convention). `os` is `uname -s` lowercased and `hostname` is `uname -n` and leaves the machine ONLY when BuiSandbox gave it (`bsb-…`): the name of a person's own computer can carry their name. Each only when it is letters, digits and `. _ -`. Buivo
+# maps the report to a place with ONE fixed table on its side (`environmentFromReport` of @buivo/buiport-contract: for instance BUIVO_WORKSPACE with a
+# `bsb-` host name is BuiSandbox) and shows it as "reported by the agent": a hint of where the work can land, never an authority. Claude Code runs this
+# helper on every connection attempt, so the report goes with the first call of a session and with every call after it, beats included.
+#
 # and, beside either, how the session stands with the Buivo Workroom (`workroom-hook.ts` of the contract):
 #   "X-Buivo-Workroom":"helper"              Claude Code runs under Buivo's helper: BUIVO_WORKROOM_SOCKET, in the environment Claude Code gives this
 #                                            script, names a socket. The helper feeds the Workroom, so the plugin's own hook calls record nothing there
 #   "X-Buivo-Workroom":"declined"            <dir>/.buivo/declined is there: the person chose "Not in this project", so no session opens by itself here
 #
-# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir> and whether BUIVO_WORKROOM_SOCKET is a socket. It never prints the userinfo of a remote (a user, a password or
+#
+# and, when it can be made and kept, the id of this installation:
+#   "X-Buivo-Installation":"<32 lowercase hex characters>"   128 random bits, made ONCE on this machine and read back on every later connection
+# It is what lets Buivo put a reconnected sign-in of THIS Claude Code back in the connection it was (its name, its colour, the project it builds), when it
+# cannot be told apart from another Claude Code of the same person by anything else. It is random: never derived from the hardware, the host name, the user or
+# anything else of the machine (`od` reads `/dev/urandom`), and it is sent to Buivo only. Buivo uses it to group the SAME person's own sign-ins of Claude Code and
+# nobody else's. Where it is kept, in this order:
+#   - in a BuiSandbox ($BUIVO_WORKSPACE set: the home folder is the workspace) under /tmp/buivo-installation-<uid>/id: never in the workspace, which is committed or
+#     snapshotted, and a sandbox that is rebuilt is a new installation (a new connection) by design;
+#   - in $CLAUDE_PLUGIN_DATA when Claude Code exports it (the plugin's persistent folder, kept across updates: https://code.claude.com/docs/en/plugins/components);
+#   - in that same folder, found from $CLAUDE_PLUGIN_ROOT when it is a marketplace copy (`<plugins root>/cache/<marketplace>/<plugin>/<version>`, the layout of
+#     https://code.claude.com/docs/en/plugins/loading) and the folder is `<plugins root>/data/<plugin>-<marketplace>`;
+#   - else under $CLAUDE_CONFIG_DIR (default ~/.claude) in buivo/installation-id.
+# Deleting that file makes a new id on the next connection, which Buivo reads as a new connection (the person can reconnect the old one on the consent page).
+# Nothing is printed when the id cannot be made or read (no /dev/urandom, a folder that cannot be written): the connection then works as before.
+#
+# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir>, whether BUIVO_WORKROOM_SOCKET is a socket, the markers above and the file of the id. It never prints the userinfo of a remote (a user, a password or
 # a token before the @ of a URL): the host part of every URL is discarded, never parsed. Limit of the argument form: a project path with a
 # literal `$`, a backtick or a double quote in it is changed by the shell before this script sees it; it then names no directory, or another
 # one, and the answer is `{}` or a wrong hint that the server checks against the person's grant.
@@ -41,6 +67,93 @@ GIT_SECONDS=3
 ID_CHARACTERS_MAX=64
 ANCESTORS_READ=4
 
+# Where this session runs: see the usage note above. Names only, from a fixed list; a value is never read into the report.
+markers=''
+for marker_name in BUIVO_WORKSPACE BUIVO_DESKTOP CLAUDE_CODE_REMOTE CLAUDE_CODE_REMOTE_SESSION_ID CODESPACES CODESPACE_NAME SSH_CONNECTION SSH_TTY; do
+  eval "marker_value=\${$marker_name:-}"
+  if [ -n "$marker_value" ]; then
+    markers=${markers:+$markers,}\\\"$marker_name\\\"
+  fi
+done
+marker_value=''
+report_os=$(uname -s | tr 'A-Z' 'a-z')
+case $report_os in
+  mingw* | msys* | cygwin*) report_os=windows ;;
+esac
+case $report_os in
+  '' | *[!a-z0-9_-]*) report_os='' ;;
+esac
+[ "${#report_os}" -le 20 ] || report_os=''
+report_host=$(uname -n)
+case $report_host in
+  '' | [!A-Za-z0-9]* | *[!A-Za-z0-9._-]*) report_host='' ;;
+esac
+[ "${#report_host}" -le 100 ] || report_host=''
+# Only a BuiSandbox host name leaves the machine: the name of a person's own computer can carry their name, and the team would read it.
+case $report_host in
+  bsb-*) ;;
+  *) report_host='' ;;
+esac
+report="{\\\"markers\\\":[$markers]${report_os:+,\\\"os\\\":\\\"$report_os\\\"}${report_host:+,\\\"hostname\\\":\\\"$report_host\\\"}}"
+environment_member="\"X-Buivo-Environment\":\"$report\""
+
+# The id of this installation: read from its file, or made once (see the usage note above). Sets `installation_id` to 32 lowercase hex characters, or to nothing.
+installation_id=''
+installation_folder() {
+  if [ -n "${BUIVO_WORKSPACE:-}" ]; then
+    installation_dir="/tmp/buivo-installation-$(id -u)"
+  elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+    installation_dir=$CLAUDE_PLUGIN_DATA
+  else
+    installation_dir=''
+    case ${CLAUDE_PLUGIN_ROOT:-} in
+      */cache/*/*/*)
+        plugin_version_dir=${CLAUDE_PLUGIN_ROOT%/}
+        plugin_dir=${plugin_version_dir%/*}
+        marketplace_dir=${plugin_dir%/*}
+        cache_dir=${marketplace_dir%/*}
+        if [ "${cache_dir##*/}" = cache ]; then
+          plugin_id=$(printf '%s-%s' "${plugin_dir##*/}" "${marketplace_dir##*/}" | tr -c 'A-Za-z0-9_\n-' '-' | tr -d '\n')
+          installation_dir="${cache_dir%/cache}/data/$plugin_id"
+        fi
+        ;;
+    esac
+    if [ -z "$installation_dir" ]; then
+      [ -n "${CLAUDE_CONFIG_DIR:-}" ] || [ -n "${HOME:-}" ] || return 1
+      installation_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/buivo"
+    fi
+  fi
+  [ -n "$installation_dir" ]
+}
+read_installation_id() {
+  candidate=$(head -c 64 "$1" | tr -d ' \n\r')
+  case $candidate in
+    *[!0-9a-f]*) return 1 ;;
+  esac
+  [ "${#candidate}" -eq 32 ] || return 1
+  installation_id=$candidate
+}
+if installation_folder; then
+  installation_file="$installation_dir/installation-id"
+  if [ -f "$installation_file" ]; then
+    read_installation_id "$installation_file" || installation_id=''
+  elif [ -r /dev/urandom ] && (umask 077 && mkdir -p "$installation_dir") && [ -d "$installation_dir" ]; then
+    made=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    case $made in
+      *[!0-9a-f]*) made='' ;;
+    esac
+    if [ "${#made}" -eq 32 ]; then
+      # First writer wins: a link is refused when the file exists, so two helpers started together end with one id.
+      installation_temp="$installation_dir/.installation-id.$$"
+      if (umask 077 && printf '%s\n' "$made" >"$installation_temp") && { ln "$installation_temp" "$installation_file" || [ -f "$installation_file" ]; }; then
+        read_installation_id "$installation_file" || installation_id=''
+      fi
+      rm -f "$installation_temp"
+    fi
+  fi
+fi
+[ -z "$installation_id" ] || environment_member="$environment_member,\"X-Buivo-Installation\":\"$installation_id\""
+
 # The Workroom pair, with its leading comma, or nothing: the helper first (it holds whatever the folder says), then the person's "Not in this project".
 workroom_pair() {
   if [ -S "${BUIVO_WORKROOM_SOCKET:-}" ]; then
@@ -50,10 +163,10 @@ workroom_pair() {
   fi
 }
 
-# Prints the answer: `$1` is the project pair (`"X-Buivo-Project":"<id>"` or `"X-Buivo-Repo":"<list>"`) or empty, then the Workroom pair. Exits 0.
+# Prints the answer: `$1` is the project member (`"X-Buivo-Project":"<id>"` or `"X-Buivo-Repo":"<list>"`) or empty; the environment member and the Workroom pair follow. Exits 0.
 answer() {
-  pairs="$1$(workroom_pair)"
-  printf '{%s}\n' "${pairs#,}"
+  members="${1:+$1,}$environment_member$(workroom_pair)"
+  printf '{%s}\n' "$members"
   exit 0
 }
 
