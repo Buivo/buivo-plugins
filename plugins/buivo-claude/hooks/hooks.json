@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"You are connected to Buivo through this plugin (the buivo MCP server). At the start of this session call get_notices and list_open_questions, then tell the person: first the readiness sentence in its own words (for waits_for_go ask in the chat Shall I interpret and build now? before any request_interpretation or request_build, except code_not_drawn: ask Shall I ask Bui to draw it from the code? before request_draw_from_code; skip the chat question when the instructions of the buivo MCP server say those tools ask in a form); then, if Bui has open questions nobody resolved, how many. For each one either ask the person here in the chat, or, when the person told you to answer them or it has delegatedToYou true, answer it with answer_question using only what the LENS, the canvas and the code state: never invent an answer, leave a question about a private value to the person. Only when the person tells you in the chat to answer Bui questions yourself, call take_questions once and say which ones you took; never call it on your own. A line that starts with Buivo notices: says what changed. Whenever a shared visual space would help, even when the person does not name Buivo, suggest the Buivo canvas and use the draw-on-the-canvas skill. To build from the canvas use the build-from-the-canvas skill, and for orders the work-order skill. These skills come from the buivo MCP server: load them by name with the Skill tool, or read skill://<name>/SKILL.md from that server; if it lists none, follow the instructions of that server. Buivo finds the project from this working directory: pass project only when a tool answers project_required. If the server asks you to sign in, run /mcp once.\"}}'",
+            "command": "printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"You are connected to Buivo through this plugin (the buivo MCP server). At the start of this session call get_notices and list_open_questions, then tell the person: first the readiness sentence in its own words (for waits_for_go ask in the chat Shall I interpret and build now? before any request_interpretation or request_build, except code_not_drawn: ask Shall I ask Bui to draw it from the code? before request_draw_from_code; skip the chat question when the instructions of the buivo MCP server say those tools ask in a form); then, if Bui has open questions nobody resolved, how many. For each one either ask the person here in the chat, or, when the person told you to answer them or it has delegatedToYou true, answer it with answer_question using only what the LENS, the canvas and the code state: never invent an answer, leave a question about a private value to the person. Only when the person tells you in the chat to answer Bui questions yourself, call take_questions once and say which ones you took; never call it on your own. If orders are waiting for you (get_notices), or a prompt starts with Buivo build started by the person, the person already pressed Build or chose Automatic: take them now with the work-order skill and get_work_order until none are left, and never ask Shall I start. A line that starts with Buivo notices: says what changed. Whenever a shared visual space would help, even when the person does not name Buivo, suggest the Buivo canvas and use the draw-on-the-canvas skill. To build from the canvas use the build-from-the-canvas skill, and for orders the work-order skill. These skills come from the buivo MCP server: load them by name with the Skill tool, or read skill://<name>/SKILL.md from that server; if it lists none, follow the instructions of that server. Buivo finds the project from this working directory: pass project only when a tool answers project_required. If the server asks you to sign in, run /mcp once.\"}}'",
             "timeout": 5
           }
         ]
@@ -44,77 +44,11 @@
         ]
       },
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|Read|Glob|Grep|Bash",
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_write",
-              "summary": "Editing a file",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}",
-              "path": "${tool_input.file_path}",
-              "cwd": "${cwd}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Read",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_read",
-              "summary": "Reading a file",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}",
-              "path": "${tool_input.file_path}",
-              "cwd": "${cwd}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Glob|Grep",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "file_read",
-              "summary": "Searching the code",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "command",
-              "summary": "Running a shell command",
-              "sessionId": "${session_id}",
-              "toolName": "${tool_name}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" PreToolUse",
             "timeout": 5
           }
         ]
@@ -124,24 +58,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "UserPromptSubmit",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "prompt": "${prompt}"
-            },
-            "onFailure": "continue",
-            "timeout": 5
-          },
-          {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "get_notice_changes",
-            "input": {},
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" UserPromptSubmit",
             "timeout": 5
           }
         ]
@@ -169,32 +87,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "PostToolUse",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "toolName": "${tool_name}",
-              "toolInput": "${tool_input}",
-              "toolResponse": "${tool_response}",
-              "durationMs": "${duration_ms}",
-              "agentId": "${agent_id}",
-              "command": "${tool_input.command}",
-              "filePath": "${tool_input.file_path}",
-              "notebookPath": "${tool_input.notebook_path}",
-              "oldString": "${tool_input.old_string}",
-              "newString": "${tool_input.new_string}",
-              "content": "${tool_input.content}",
-              "newSource": "${tool_input.new_source}",
-              "pattern": "${tool_input.pattern}",
-              "description": "${tool_input.description}",
-              "responseType": "${tool_response.type}",
-              "stdout": "${tool_response.stdout}",
-              "stderr": "${tool_response.stderr}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" PostToolUse",
             "timeout": 5
           }
         ]
@@ -213,29 +107,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "PostToolUseFailure",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "toolName": "${tool_name}",
-              "toolInput": "${tool_input}",
-              "durationMs": "${duration_ms}",
-              "agentId": "${agent_id}",
-              "command": "${tool_input.command}",
-              "filePath": "${tool_input.file_path}",
-              "notebookPath": "${tool_input.notebook_path}",
-              "oldString": "${tool_input.old_string}",
-              "newString": "${tool_input.new_string}",
-              "content": "${tool_input.content}",
-              "newSource": "${tool_input.new_source}",
-              "pattern": "${tool_input.pattern}",
-              "description": "${tool_input.description}",
-              "error": "${error}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" PostToolUseFailure",
             "timeout": 5
           }
         ]
@@ -254,18 +127,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "Stop",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "lastAssistantMessage": "${last_assistant_message}",
-              "backgroundTasks": "${background_tasks}",
-              "sessionCrons": "${session_crons}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" Stop",
             "timeout": 5
           }
         ]
@@ -284,16 +147,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "tool_call",
-              "summary": "Planned a task: ${task_subject}",
-              "sessionId": "${session_id}",
-              "toolName": "TaskCreate"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" TaskCreated",
             "timeout": 5
           }
         ]
@@ -303,16 +158,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_activity",
-            "input": {
-              "kind": "tool_call",
-              "summary": "Completed a task: ${task_subject}",
-              "sessionId": "${session_id}",
-              "toolName": "TaskUpdate"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" TaskCompleted",
             "timeout": 5
           }
         ]
@@ -322,17 +169,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "SubagentStart",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "agentId": "${agent_id}",
-              "agentType": "${agent_type}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStart",
             "timeout": 5
           }
         ]
@@ -351,20 +189,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "SubagentStop",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}",
-              "agentId": "${agent_id}",
-              "agentType": "${agent_type}",
-              "lastAssistantMessage": "${last_assistant_message}",
-              "backgroundTasks": "${background_tasks}",
-              "sessionCrons": "${session_crons}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStop",
             "timeout": 5
           }
         ]
@@ -383,15 +209,8 @@
       {
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "plugin:buivo:buivo",
-            "tool": "report_session_event",
-            "input": {
-              "event": "SessionEnd",
-              "sessionId": "${session_id}",
-              "cwd": "${cwd}"
-            },
-            "onFailure": "continue",
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" SessionEnd",
             "timeout": 5
           }
         ]
