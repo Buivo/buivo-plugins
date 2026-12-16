@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.6.1 (2026-12-16)
+
+- The Cursor and Codex plugins use the same logo as the Claude Code plugin and the MCP Registry: the Buivo mark in black on a white square, with a margin. Before, they used the orange mark filling the whole square.
+
 ## 0.6.0 (2026-12-15)
 
 - **Claude Code:** the passive hooks (the ones that only report what happens) go through one hook door, `scripts/hook-door.sh`, instead of many inline commands, and stay silent when you are signed out. The `build` and `order` commands and the `buivo-builder` subagent were reworded to say that an order advises and Buivo checks the result.
