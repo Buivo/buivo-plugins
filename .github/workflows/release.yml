@@ -1,0 +1,29 @@
+# Publishes the tag and the GitHub release of the plugins' version, with the notes of CHANGELOG.md, when a push to master brings a version that has
+# no release yet. It runs only on pushes to master (never on a pull request from a fork) and has no secret besides the token GitHub gives it.
+name: release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'plugins/*/.claude-plugin/plugin.json'
+      - 'plugins/*/.cursor-plugin/plugin.json'
+      - 'plugins/*/.codex-plugin/plugin.json'
+      - 'CHANGELOG.md'
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh .github/scripts/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
