@@ -23,7 +23,7 @@ Read `get_project_status` (or `get_notices`). When `readiness` has the code `cod
 
 Call `request_draw_from_code` with no arguments. It answers at once and the drawing goes on in the background.
 
-What to draw is the person's choice, never yours: the view (business, architecture or technical) and the folders. When the answer says `awaitingScope` is true, a card in Buivo asks the person. Ask them in the chat too, in one short question: "Which view: business, architecture or technical? The whole repository, or only some folders?" Then call `request_draw_from_code` again with `view`, `paths` (leave it out for the whole repository) and `personSaid`, their answer in their own words, quoted. Never fill `personSaid` with your words, never choose a view or folders for them, never guess: without `personSaid` the call is refused. When the project already kept a choice it is not asked again.
+What to draw is the person's choice, never yours: the views (one or more of business, architecture and technical, drawn in the order you list them) and the folders. When the answer says `awaitingScope` is true, a card in Buivo asks the person. Ask them in the chat too, in one short question: "Which views: business, architecture, technical, or several of them? The whole repository, or only some folders?" Then call `request_draw_from_code` again with `views` (a list, in the order to draw them), `paths` (leave it out for the whole repository) and `personSaid`, their answer in their own words, quoted. Never fill `personSaid` with your words, never choose views or folders for them, never guess: without `personSaid` the call is refused. When the project already kept a choice it is not asked again.
 
 ## 3. Follow it
 
@@ -31,10 +31,13 @@ Read `draw_from_code_status`. Look when you have something to tell the person or
 
 - indexing, awaiting scope, drawing, paused: say where it is (`modulesDone` of `modulesTotal`) and go on with what you were doing.
 - awaiting person: the drawing and the LENS are written in pencil. A person confirms each section in Buivo. Say so and stop: it is not yours to confirm.
+- incomplete, or cells not drawn or given up: say what the page lacks, never that the drawing is done, and go to section 4.
 - done, stopped, failed: say which and what it drew. Do not start another draw unless the person says so.
 
 If `request_draw_from_code` is refused because the project is in Canvas mode, tell the person to switch to Assisted in Project settings. Do not change the setting yourself.
 
-## 4. Redo one region
+## 4. Complete what is missing, or redo one region
 
 When the person wants one part of that drawing redone, call `refine_drawing_region` with every drawn element that makes the region (`canvas_find` or `read_page` give their ids) and an instruction of a sentence or two. It starts a new run on the same page that redoes only that region, so it needs the earlier drawing to be over: while a drawing is running it is refused as one already running (wait for `draw_from_code_status` to leave `drawing`, then ask again), and a project that never drew from its code is refused as `nothing_drawn` (offer to ask Bui to draw it first). For anything new or a drawing of your own, use the draw-on-the-canvas skill.
+
+When `draw_from_code_status` lists cells not drawn (`cells`, each with a `status`: drawn, not drawn, or gave up), offer `complete_drawing_from_code`: it tries again only those cells, each a way it has not tried before, and keeps what is drawn; for a cell Bui gave up, ask the person what that part does or which files to look at and pass their words as `feedback`, never your own. It needs the earlier drawing to be over; when it answers that nothing is missing or that the same words were already tried, there is nothing new to try: say that.
