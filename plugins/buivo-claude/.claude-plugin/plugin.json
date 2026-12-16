@@ -51,8 +51,8 @@
     "buivo_url": {
       "type": "string",
       "title": "Buivo MCP server",
-      "description": "Origin of the Buivo MCP server, without a trailing slash. The plugin adds /mcp. Keep the default unless your team runs its own Buivo.",
-      "default": "https://mcp.buivo.ai"
+      "description": "Address of the Buivo MCP server: its origin followed by /mcp. Keep the default unless your team runs its own Buivo.",
+      "default": "https://mcp.buivo.ai/mcp"
     }
   }
 }

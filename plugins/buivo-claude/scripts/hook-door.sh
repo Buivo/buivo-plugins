@@ -31,13 +31,15 @@ case $event in
   '' | *[!A-Za-z_]*) exit 0 ;;
 esac
 
-# Where Buivo is: the same setting the MCP server's address is built from. No setting, no door.
+# Where Buivo is: the same setting the MCP server's address is (its origin followed by /mcp). No setting, no door.
 base=${CLAUDE_PLUGIN_OPTION_BUIVO_URL:-}
 case $base in
   http*://*) ;;
   *) exit 0 ;;
 esac
-door="${base%/}/mcp/hook-door"
+base=${base%/}
+base=${base%/mcp}
+door="$base/mcp/hook-door"
 
 # The hook, as Claude Code gave it. Nothing to say without it.
 hook=$(cat)
