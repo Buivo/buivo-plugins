@@ -1,0 +1,37 @@
+# Changelog
+
+What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
+
+## 0.6.0 (2026-12-15)
+
+- **Claude Code:** the passive hooks (the ones that only report what happens) go through one hook door, `scripts/hook-door.sh`, instead of many inline commands, and stay silent when you are signed out. The `build` and `order` commands and the `buivo-builder` subagent were reworded to say that an order advises and Buivo checks the result.
+- **Claude Code:** the `buivo_url` setting now holds the whole MCP address (`https://mcp.buivo.ai/mcp`), so the plugin directory reads the server URL as a plain reference.
+- **Claude Code:** the manifest carries the terms of service and documentation URLs the plugin directory lists.
+- **Cursor and Codex:** new skills `buivo-stages` (what each stage of a build is and what it needs) and `buivo-swarm` (several drawing members at once); updated `buivo-build`, `buivo-draw`, `buivo-draw-from-code`, `buivo-lens` and `buivo-order`. The Cursor rule `buivo.mdc` was updated.
+- **Codex:** the manifest carries the website, privacy policy and terms of service URLs.
+
+## 0.5.0 (2026-12-12)
+
+- The hooks report session events to the Buivo Workroom (the page that shows a coding session live): the prompt, the tools it runs and the last answer, for a session you opened in the Workroom.
+- The Cursor plugin forwards its hooks to the same Workroom helper.
+- The plugins report where a session runs and send a stable installation id.
+- The `buivo-draw` skill routes a request for a real, clickable UI to a live component instead of a drawing.
+- The cockpit was renamed Workroom in file names, folders, code and docs.
+
+## 0.4.4 (2026-12-11)
+
+- Claude Code and Codex: hooks and two scripts forward session activity to Buivo (then called the cockpit).
+- Skill wording updated in Codex and Cursor (`buivo-brain`, `buivo-draw`, `buivo-lens`, `buivo-order`).
+
+## 0.4.3 (2026-12-10)
+
+- Claude Code: a hook ends the Buivo session when the coding session ends.
+- Cursor and Codex: the `buivo-draw` skill was reworked and `buivo-lens` gained two lines.
+
+## 0.4.2 (2026-12-09)
+
+- Cursor and Codex: the `buivo-draw` and `buivo-order` skills were updated.
+
+## 0.4.1 (2026-12-05)
+
+- First version in this repository: the plugins for Claude Code, Cursor and Codex.
