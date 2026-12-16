@@ -1,6 +1,6 @@
 {
   "name": "buivo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Buivo is the first workspace where teams and AI agents draw what gets built: a multidimensional interface between people and AI, not a turn-based chat. From Codex, draw how your app works, its business logic, rules, processes, workflows and data, with your team and subagents, and your agent builds from it. See what it is building, ask for explanations and debate proposals. Draw to build, draw to production, draw to anything.",
   "author": {
     "name": "Buivo"
@@ -40,6 +40,9 @@
     "shortDescription": "Draw what gets built",
     "longDescription": "Buivo is the first workspace where teams and AI agents draw what gets built: a multidimensional interface between people and AI, not a turn-based chat. From Codex, draw how your app works (business logic, rules, processes, workflows, data) with your team, take work orders and build from them, see what is being built, explain and debate proposals, answer the questions your team left, and take it to production. Draw to build, draw to production, draw to anything.",
     "developerName": "Buivo",
+    "websiteURL": "https://buivo.ai",
+    "privacyPolicyURL": "https://www.buivo.ai/privacy-policy",
+    "termsOfServiceURL": "https://www.buivo.ai/terms-of-service",
     "category": "Productivity",
     "capabilities": [],
     "defaultPrompt": [

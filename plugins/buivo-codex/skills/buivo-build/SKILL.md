@@ -23,6 +23,8 @@ Use this when the person asks you to build the project, or when the project's co
 - `waits_for_go`: everything is in place and Buivo waits for a go. Say the sentence. For the code `code_not_drawn` (the repository has code and nothing is drawn) ask "Shall I ask Bui to draw it from the code?" in the chat and wait, unless the instructions of the buivo MCP server say those tools ask the person themselves in a form: then do not ask in the chat, the form is the question (never ask twice); only after a yes call `request_draw_from_code`, follow the skill buivo-draw-from-code, and neither interpret nor build until the drawing is read. For every other code ask "Shall I interpret and build now?" in the chat and wait (same exception). Only after a yes call `request_interpretation` (when the code is `interpret_on_request`), then wait for the LENS: read `get_project_status` until the interpreter is idle and `readiness` no longer asks for an interpretation, then call `request_build`. A `build_on_request` goes straight to `request_build` after the yes.
 - `nothing`: say the sentence. Buivo is doing it, or a build is under way: do not start anything.
 
+Orders already waiting (`get_notices`) mean the person started the build: take them with the skill buivo-order, do not ask.
+
 Never change `codeMode` or `interpretationMode` with `update_project_settings` without asking the person first: turning the code on (off to on) or the interpretation on (canvas to assisted) is the person's decision, and Buivo cannot enforce that for you, it only records the change as made by this connection. Never call `request_interpretation` or `request_build` in a loop to retry. If this connection cannot take build orders, say so.
 
 ## The steps
