@@ -28,7 +28,7 @@ With no order waiting, follow the readiness rule of the `build-from-the-canvas` 
 ## The loop
 
 1. `get_work_order` with `sessionId` and `waitSeconds` 25. Use the id your client's hooks send: Claude Code `${CLAUDE_SESSION_ID}` (filled in for you); Codex `$CODEX_SESSION_ID` (`echo` it once). Anywhere else, or when that reads as a literal `${...}` or is empty: make up an id of at most 100 characters (e.g. `cursor-` plus 8 random hex characters), the same in every call.
-2. `status` is `none`: Read `reason`. When it is `another_connection_builds`, do NOT wait and ask again: another connection builds this project, so no order will ever come to this session. Stop; tell the person which (`why` says so) and that they can choose this connection in Who builds. For any other `reason`: wait `waitSeconds`, ask again, never faster. After 5 answers of none in a row, stop and tell the person nothing is open and how to resume ("take Buivo's next order").
+2. `status` is `none`: Read `reason`. When it is `another_connection_builds`, do NOT wait and ask again: another connection builds this project, so no order will ever come to this session. `why` and `builder` name that connection and say whether it is online. Ask the person in your chat "Build with this session instead of <name>?"; on yes, call `update_project_settings` with `builder` `{"kind":"agent","connectionRef":<your own, from whoami>}` and then `get_work_order` again; on no, stop and tell them they can choose this connection in Who builds. For any other `reason`: wait `waitSeconds`, ask again, never faster. After 5 answers of none in a row, stop and tell the person nothing is open and how to resume ("take Buivo's next order").
 3. `status` is `order`: read, work, deliver (below), then go to 1. `received` is not acceptance: the next order may be the same work with a `correction`.
 
 Asking again with the same session returns the order you hold and renews your claim (`policy.claimSeconds` from your last sign of life). Hooks send the beats in Claude Code and in Codex on a computer (`.codex/hooks.json`). Cursor has no hook that can call Buivo and a cloud sandbox has none: there, call `report_activity` yourself (`sessionId`, `kind`, one short `summary`) when what you do changes and at least every half of `claimSeconds`.
@@ -94,6 +94,12 @@ Code goes by `workspace.transports`. `git`: push the commits on top of `baseComm
 ```
 
 Send `node.patch` with `upload_bundle_chunk` exactly as a bundle (at most `bundleMaxBytes`) and put the three values into `code` as `transport` `patch`. Delete `node.patch` and its pieces after `submit_work`. Buivo applies the patch on `baseCommit` and commits it. A patch that does not apply comes back as the next order with git's reason in its correction: make it again from a checkout at exactly `baseCommit`.
+
+## When you cannot do an order
+
+An order addressed to you that you cannot do at all goes back to Buivo with `decline_work_order` (`orderId`, `reason`, `why`), never in silence: a silent order stays open for days and only a person can close it. `reason` is one of `cannot_access_repository` (you cannot read or write the repository the order needs), `not_signed_in` (you are not signed in to what the work needs), `needs_a_decision` (only the person can decide something the order depends on and `ask_the_team` cannot settle it) or `cannot_do_it` (the work is beyond this session). `why` is your own concrete words, at most 500 characters: what you tried and what stopped you. Never put a secret, a token or a key in it: the team reads it.
+
+First do what is yours: read what the order points to, ask with `ask_the_team` when the drawing does not say, fix your own environment. Never give an order back to skip hard or long work, or work you have not started. `another_connection_builds` is not a reason to give an order back: no order is addressed to this session then (step 2 of the loop). `decline_work_order` answers `declined` (Buivo ended the order for you and asked the person: try again once the cause is fixed, let BuiCode build, or stop the build; it never hands the order to another builder by itself) or `already_closed` (nothing changed). After either, do not build that order and do not call `submit_work` for it: tell the person in one line what you gave back and why, then go on with `get_work_order`.
 
 ## When Buivo refuses
 
