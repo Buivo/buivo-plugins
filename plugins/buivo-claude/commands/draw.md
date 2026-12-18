@@ -1,7 +1,7 @@
 ---
 description: Draw on the Buivo canvas following the diagramming guide
 argument-hint: [what to draw]
-allowed-tools: mcp__plugin_buivo_buivo__diagram_guide, mcp__plugin_buivo_buivo__canvas_draw, mcp__plugin_buivo_buivo__list_pages, mcp__plugin_buivo_buivo__create_canvas, mcp__plugin_buivo_buivo__canvas_overview, mcp__plugin_buivo_buivo__canvas_find, mcp__plugin_buivo_buivo__page_link
+allowed-tools: mcp__plugin_buivo_buivo__diagram_guide, mcp__buivo__diagram_guide, mcp__plugin_buivo_buivo__canvas_draw, mcp__buivo__canvas_draw, mcp__plugin_buivo_buivo__list_pages, mcp__buivo__list_pages, mcp__plugin_buivo_buivo__create_canvas, mcp__buivo__create_canvas, mcp__plugin_buivo_buivo__canvas_overview, mcp__buivo__canvas_overview, mcp__plugin_buivo_buivo__canvas_find, mcp__buivo__canvas_find, mcp__plugin_buivo_buivo__page_link, mcp__buivo__page_link
 ---
 
 Draw this on the canvas: $ARGUMENTS. When that is empty, ask the person what to draw and stop.

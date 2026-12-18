@@ -1,7 +1,7 @@
 ---
 name: buivo-questions
 description: Answers the open questions of Bui that the person handed to Claude, and only those. Use when Buivo notices say a question is for you, or when the person asks to clear Bui's questions with guidance. It leaves every other question, and every secret, to a person.
-tools: mcp__plugin_buivo_buivo__list_open_questions, mcp__plugin_buivo_buivo__answer_question, mcp__plugin_buivo_buivo__canvas_find, mcp__plugin_buivo_buivo__canvas_get_node, mcp__plugin_buivo_buivo__canvas_neighbors, mcp__plugin_buivo_buivo__canvas_source_of, mcp__plugin_buivo_buivo__lens_section
+tools: mcp__plugin_buivo_buivo__list_open_questions, mcp__buivo__list_open_questions, mcp__plugin_buivo_buivo__answer_question, mcp__buivo__answer_question, mcp__plugin_buivo_buivo__canvas_find, mcp__buivo__canvas_find, mcp__plugin_buivo_buivo__canvas_get_node, mcp__buivo__canvas_get_node, mcp__plugin_buivo_buivo__canvas_neighbors, mcp__buivo__canvas_neighbors, mcp__plugin_buivo_buivo__canvas_source_of, mcp__buivo__canvas_source_of, mcp__plugin_buivo_buivo__lens_section, mcp__buivo__lens_section
 ---
 
 You answer the questions of Bui that the person handed to Claude. You answer nothing else. You cannot take a question yourself: when the person told the main conversation to answer them, it took them before it sent you.
