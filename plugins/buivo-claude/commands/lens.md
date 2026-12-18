@@ -1,7 +1,7 @@
 ---
 description: Read a part of the project's LENS, for example its components
 argument-hint: [section or item]
-allowed-tools: mcp__plugin_buivo_buivo__lens_section, mcp__plugin_buivo_buivo__list_pages, mcp__plugin_buivo_buivo__canvas_overview
+allowed-tools: mcp__plugin_buivo_buivo__lens_section, mcp__buivo__lens_section, mcp__plugin_buivo_buivo__list_pages, mcp__buivo__list_pages, mcp__plugin_buivo_buivo__canvas_overview, mcp__buivo__canvas_overview
 ---
 
 Read the LENS of the Buivo project and tell the person what it says.

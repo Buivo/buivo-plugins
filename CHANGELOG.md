@@ -2,6 +2,13 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.0 (2026-12-18)
+
+- **Claude Code, Cursor and Codex:** an order's code goes to Buivo without passing through the model. In a place Buivo starts (BuiSandbox, your own sandbox), you commit in the workspace and hand in the commit; elsewhere you push a branch of your own or send a `git bundle` to the single-use address the order carries (`scripts/upload-bundle.sh`), and a checkout that lacks the base downloads it from the address of the order (`scripts/fetch-base.sh`). The `upload_bundle_chunk` and `download_base_chunk` tools are gone: a bundle is no longer typed into the conversation in pieces.
+- **Claude Code:** the hooks no longer need `curl`: they use `curl`, else `wget`, else Node.js (`scripts/http-post.sh`), so they work inside BuiSandbox, whose image has no `curl` on purpose.
+- **Claude Code, Cursor and Codex:** the hooks keep one installation id per sign-in folder, so a sandbox with a login disk keeps the same id between sessions.
+- **Claude Code:** the commands and subagents name the tools of the terminal Buivo opens (`mcp__buivo__*`) as well as those of the installed plugin (`mcp__plugin_buivo_buivo__*`).
+
 ## 0.6.1 (2026-12-16)
 
 - The Cursor and Codex plugins use the same logo as the Claude Code plugin and the MCP Registry: the Buivo mark in black on a white square, with a margin. Before, they used the orange mark filling the whole square.

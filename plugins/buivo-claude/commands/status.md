@@ -1,6 +1,6 @@
 ---
 description: Show the status of the Buivo project, its LENS, open questions and waiting orders
-allowed-tools: mcp__plugin_buivo_buivo__get_notices, mcp__plugin_buivo_buivo__get_project_status, mcp__plugin_buivo_buivo__list_projects, mcp__plugin_buivo_buivo__whoami
+allowed-tools: mcp__plugin_buivo_buivo__get_notices, mcp__buivo__get_notices, mcp__plugin_buivo_buivo__get_project_status, mcp__buivo__get_project_status, mcp__plugin_buivo_buivo__list_projects, mcp__buivo__list_projects, mcp__plugin_buivo_buivo__whoami, mcp__buivo__whoami
 ---
 
 Tell the person where the Buivo project stands, in plain words and in this order.

@@ -40,8 +40,11 @@
 # cannot be told apart from another Claude Code of the same person by anything else. It is random: never derived from the hardware, the host name, the user or
 # anything else of the machine (`od` reads `/dev/urandom`), and it is sent to Buivo only. Buivo uses it to group the SAME person's own sign-ins of Claude Code and
 # nobody else's. Where it is kept, in this order:
-#   - in a BuiSandbox ($BUIVO_WORKSPACE set: the home folder is the workspace) under /tmp/buivo-installation-<uid>/id: never in the workspace, which is committed or
-#     snapshotted, and a sandbox that is rebuilt is a new installation (a new connection) by design;
+#   - in a BuiSandbox ($BUIVO_WORKSPACE set: the home folder is the workspace), in the person's own login folder when the terminal gave one ($CLAUDE_CONFIG_DIR under
+#     /tmp/buivo-logins/: `placeLoginLines` of the contract), as $CLAUDE_CONFIG_DIR/buivo/installation-id: every person of a project works in the SAME sandbox
+#     as the same user, and one id held by two people's sign-ins is answered to neither, so each person's Claude Code is its own installation. With no login
+#     folder, under /tmp/buivo-installation-<uid>/. This is never in the workspace, which is committed or snapshotted, and a sandbox that is rebuilt is a new installation
+#     (a new connection) by design;
 #   - in $CLAUDE_PLUGIN_DATA when Claude Code exports it (the plugin's persistent folder, kept across updates: https://code.claude.com/docs/en/plugins/components);
 #   - in that same folder, found from $CLAUDE_PLUGIN_ROOT when it is a marketplace copy (`<plugins root>/cache/<marketplace>/<plugin>/<version>`, the layout of
 #     https://code.claude.com/docs/en/plugins/loading) and the folder is `<plugins root>/data/<plugin>-<marketplace>`;
@@ -101,7 +104,10 @@ environment_member="\"X-Buivo-Environment\":\"$report\""
 installation_id=''
 installation_folder() {
   if [ -n "${BUIVO_WORKSPACE:-}" ]; then
-    installation_dir="/tmp/buivo-installation-$(id -u)"
+    case ${CLAUDE_CONFIG_DIR:-} in
+      /tmp/buivo-logins/*) installation_dir="${CLAUDE_CONFIG_DIR%/}/buivo" ;;
+      *) installation_dir="/tmp/buivo-installation-$(id -u)" ;;
+    esac
   elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
     installation_dir=$CLAUDE_PLUGIN_DATA
   else

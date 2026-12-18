@@ -110,13 +110,18 @@ go_quiet() {
 
 fresh "$quiet_file" 120 && exit 0
 
+# The scripts beside this one: the context helper and the HTTP helper. A copy of the plugin without the helper says nothing (a missing sourced file would end the shell
+# with an error).
+here=$(cd "$(dirname "$0")" && pwd)
+[ -f "$here/http-post.sh" ] || exit 0
+. "$here/http-post.sh"
+
 # The context of the MCP server's own requests (`context.sh`): the installation id, the project hints, where the session runs. Kept five minutes, on the second line of its file.
 context=''
 if fresh "$context_file" 300; then
   context=$(sed -n 2p "$context_file")
 else
   project_dir=${CLAUDE_PROJECT_DIR:-$PWD}
-  here=$(cd "$(dirname "$0")" && pwd)
   context=$(sh "$here/context.sh" "$project_dir")
   if [ "$have_state" = 1 ]; then
     printf '%s\n%s\n' "$now" "$context" >"$context_file"
@@ -128,9 +133,10 @@ case $context in
   *) exit 0 ;;
 esac
 
-# The one call to Buivo: the request on stdin, the reply and then its status on stdout.
+# The one call to Buivo: the request on stdin, the reply and then its status on stdout, with the first HTTP client the machine has (curl, else wget, else Node.js:
+# `http-post.sh`, the one way the plugin's scripts post to Buivo). With none of them there is no call, and the script goes quiet as for no answer.
 send() {
-  curl --silent --max-time 2 -X POST -H "Content-Type: application/json" -w '\n%{http_code}' --data-binary @- "$door"
+  buivo_post "$door"
 }
 
 # Sends the request `$1` and sets `status` and `answer` from the reply. Returns 1 when nothing came back.
