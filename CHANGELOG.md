@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.2 (2026-12-19)
+
+- **Claude Code:** `/draw` may read `canvas_draw_guide`, the new tool of the Buivo MCP server that holds canvas_draw's manual by topic (a component's fields and code rules, art, slabs, styles, where a drawing goes). canvas_draw's own description is now a summary, so the server's tool list fits Claude's connector directory.
+
 ## 0.7.1 (2026-12-18)
 
 - **Claude Code, Cursor and Codex:** the order skill and `/order` read why there is no order. `build_stalled` (Buivo stopped answering for the build) means stop asking and tell the person in one line to stop or restart it from Build; `waiting_for_a_person` means a card in Buivo waits for an answer: say so once and ask again slowly. Only `build_running` means an order is on its way.
