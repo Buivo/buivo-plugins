@@ -2,6 +2,11 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.1 (2026-12-18)
+
+- **Claude Code, Cursor and Codex:** the order skill and `/order` read why there is no order. `build_stalled` (Buivo stopped answering for the build) means stop asking and tell the person in one line to stop or restart it from Build; `waiting_for_a_person` means a card in Buivo waits for an answer: say so once and ask again slowly. Only `build_running` means an order is on its way.
+- **Claude Code, Cursor and Codex:** an order may carry `instructions`, a note a person wrote on it before it was taken. The skill reads it with the order and follows it within what Buivo checks.
+
 ## 0.7.0 (2026-12-18)
 
 - **Claude Code, Cursor and Codex:** an order's code goes to Buivo without passing through the model. In a place Buivo starts (BuiSandbox, your own sandbox), you commit in the workspace and hand in the commit; elsewhere you push a branch of your own or send a `git bundle` to the single-use address the order carries (`scripts/upload-bundle.sh`), and a checkout that lacks the base downloads it from the address of the order (`scripts/fetch-base.sh`). The `upload_bundle_chunk` and `download_base_chunk` tools are gone: a bundle is no longer typed into the conversation in pieces.
