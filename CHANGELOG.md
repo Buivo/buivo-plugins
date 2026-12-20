@@ -2,6 +2,11 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.3 (2026-12-19)
+
+- **Claude Code:** the builder and questions agents and `/build`, `/draw`, `/lens`, `/order`, `/questions` may read `read_answers_guide`, the new tool of the Buivo MCP server that says what each field of the answers of read_page, canvas_get_node, canvas_overview, draw_from_code_status and lens_section means. Those meanings moved out of the tools' descriptions so the tool list fits Claude's connector directory.
+- **Claude Code:** the plugin says its version with every call (`X-Buivo-Plugin-Version`, read from its own manifest with shell builtins only), so Buivo can tell a person when a newer plugin is out and how to update it. 0.7.2 and earlier send no version.
+
 ## 0.7.2 (2026-12-19)
 
 - **Claude Code:** `/draw` may read `canvas_draw_guide`, the new tool of the Buivo MCP server that holds canvas_draw's manual by topic (a component's fields and code rules, art, slabs, styles, where a drawing goes). canvas_draw's own description is now a summary, so the server's tool list fits Claude's connector directory.

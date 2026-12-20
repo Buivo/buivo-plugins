@@ -1,7 +1,7 @@
 ---
 description: List Bui's open questions and answer the ones the person handed to you or told you to answer
 argument-hint: [guidance for the answers]
-allowed-tools: mcp__plugin_buivo_buivo__list_open_questions, mcp__buivo__list_open_questions, mcp__plugin_buivo_buivo__take_questions, mcp__buivo__take_questions, mcp__plugin_buivo_buivo__answer_question, mcp__buivo__answer_question, mcp__plugin_buivo_buivo__canvas_find, mcp__buivo__canvas_find, mcp__plugin_buivo_buivo__canvas_get_node, mcp__buivo__canvas_get_node, mcp__plugin_buivo_buivo__lens_section, mcp__buivo__lens_section
+allowed-tools: mcp__plugin_buivo_buivo__list_open_questions, mcp__buivo__list_open_questions, mcp__plugin_buivo_buivo__take_questions, mcp__buivo__take_questions, mcp__plugin_buivo_buivo__answer_question, mcp__buivo__answer_question, mcp__plugin_buivo_buivo__canvas_find, mcp__buivo__canvas_find, mcp__plugin_buivo_buivo__canvas_get_node, mcp__buivo__canvas_get_node, mcp__plugin_buivo_buivo__lens_section, mcp__buivo__lens_section, mcp__buivo__read_answers_guide, mcp__plugin_buivo_buivo__read_answers_guide
 ---
 
 Answer the questions of Bui that the person handed to you or told you to answer, and only those.

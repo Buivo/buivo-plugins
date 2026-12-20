@@ -52,7 +52,10 @@
 # Deleting that file makes a new id on the next connection, which Buivo reads as a new connection (the person can reconnect the old one on the consent page).
 # Nothing is printed when the id cannot be made or read (no /dev/urandom, a folder that cannot be written): the connection then works as before.
 #
-# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir>, whether BUIVO_WORKROOM_SOCKET is a socket, the markers above and the file of the id. It never prints the userinfo of a remote (a user, a password or
+# and, when its manifest says it, the version of this plugin:
+#   "X-Buivo-Plugin-Version":"X.Y.Z"         `version` of ../.claude-plugin/plugin.json, so Buivo can say when a newer plugin is out and how to update it
+#
+# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir>, whether BUIVO_WORKROOM_SOCKET is a socket, the markers above, the file of the id and the version in its own manifest. It never prints the userinfo of a remote (a user, a password or
 # a token before the @ of a URL): the host part of every URL is discarded, never parsed. Limit of the argument form: a project path with a
 # literal `$`, a backtick or a double quote in it is changed by the shell before this script sees it; it then names no directory, or another
 # one, and the answer is `{}` or a wrong hint that the server checks against the person's grant.
@@ -159,6 +162,36 @@ if installation_folder; then
   fi
 fi
 [ -z "$installation_id" ] || environment_member="$environment_member,\"X-Buivo-Installation\":\"$installation_id\""
+
+# The version of this plugin: `version` of its own manifest, beside this script (`../.claude-plugin/plugin.json`), held to X.Y.Z. Buivo compares it with the
+# latest release and tells the person and this session when an update is there (`plugin-update.ts` of the contract). Nothing is printed when it cannot be read.
+# Read with shell builtins only (no sed, dirname or head), so the version goes out even where the PATH holds no tools, as the other headers do.
+case $0 in
+  */*) plugin_scripts=${0%/*} ;;
+  *) plugin_scripts=. ;;
+esac
+plugin_version=''
+if [ -r "$plugin_scripts/../.claude-plugin/plugin.json" ]; then
+  while IFS= read -r plugin_line || [ -n "$plugin_line" ]; do
+    case $plugin_line in
+      *'"version"'*:*'"'*'"'*)
+        plugin_line=${plugin_line#*'"version"'}
+        plugin_line=${plugin_line#*:}
+        plugin_line=${plugin_line#*'"'}
+        plugin_version=${plugin_line%%'"'*}
+        break
+        ;;
+    esac
+  done <"$plugin_scripts/../.claude-plugin/plugin.json"
+fi
+case $plugin_version in
+  '' | *[!0-9.]* | .* | *. | *..*) plugin_version='' ;;
+  *.*.*.*) plugin_version='' ;;
+  *.*.*) ;;
+  *) plugin_version='' ;;
+esac
+[ "${#plugin_version}" -le 20 ] || plugin_version=''
+[ -z "$plugin_version" ] || environment_member="$environment_member,\"X-Buivo-Plugin-Version\":\"$plugin_version\""
 
 # The Workroom pair, with its leading comma, or nothing: the helper first (it holds whatever the folder says), then the person's "Not in this project".
 workroom_pair() {
