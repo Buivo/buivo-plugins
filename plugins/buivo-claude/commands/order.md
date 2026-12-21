@@ -1,6 +1,6 @@
 ---
 description: Take Buivo's next work order, do the work, and hand it in
-allowed-tools: mcp__plugin_buivo_buivo__get_work_order, mcp__buivo__get_work_order, mcp__plugin_buivo_buivo__submit_work, mcp__buivo__submit_work, mcp__plugin_buivo_buivo__decline_work_order, mcp__buivo__decline_work_order, mcp__plugin_buivo_buivo__ask_the_team, mcp__buivo__ask_the_team, mcp__plugin_buivo_buivo__get_answer, mcp__buivo__get_answer, mcp__plugin_buivo_buivo__canvas_get_node, mcp__buivo__canvas_get_node, mcp__buivo__read_answers_guide, mcp__plugin_buivo_buivo__read_answers_guide
+allowed-tools: mcp__plugin_buivo_buivo__get_work_order, mcp__buivo__get_work_order, mcp__plugin_buivo_buivo__report_loop, mcp__buivo__report_loop, mcp__plugin_buivo_buivo__report_stage, mcp__buivo__report_stage, mcp__plugin_buivo_buivo__app_runtime, mcp__buivo__app_runtime, mcp__plugin_buivo_buivo__submit_work, mcp__buivo__submit_work, mcp__plugin_buivo_buivo__decline_work_order, mcp__buivo__decline_work_order, mcp__plugin_buivo_buivo__ask_the_team, mcp__buivo__ask_the_team, mcp__plugin_buivo_buivo__get_answer, mcp__buivo__get_answer, mcp__plugin_buivo_buivo__canvas_get_node, mcp__buivo__canvas_get_node, mcp__buivo__read_answers_guide, mcp__plugin_buivo_buivo__read_answers_guide
 ---
 
 Take Buivo's next order, build what it advises your own way, and hand it in. Follow the `work-order` skill, which the buivo MCP server provides: it is the whole loop, and it holds every rule for each stage.

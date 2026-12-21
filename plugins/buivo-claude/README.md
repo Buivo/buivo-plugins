@@ -24,7 +24,7 @@ claude plugin install buivo@buivo-plugins
 1. Run `/mcp` in a Claude Code session, choose `buivo`, and sign in. Your browser opens a consent page that says who is connecting and what it may do.
 2. Run `/buivo:status` to see the connection.
 
-Claude Code 2.1.331 or newer is needed, with skills from MCP servers turned on (they are on for Pro, Max and Ultra plans; on Team and Enterprise an admin turns them on).
+Claude Code 2.1.331 or newer is needed (2.1.345 or newer for the idle wake-up), with skills from MCP servers turned on (they are on for Pro, Max and Ultra plans; on Team and Enterprise an admin turns them on).
 
 ## What leaves your machine
 

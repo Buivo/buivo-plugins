@@ -1,6 +1,6 @@
 {
   "name": "buivo-plugins",
-  "description": "Buivo for your coding agent. Buivo is the first workspace where teams and AI agents draw what gets built.",
+  "description": "Buivo for your agent. Buivo is the first workspace where teams and AI agents draw what gets built.",
   "owner": {
     "name": "Buivo",
     "url": "https://buivo.ai"
@@ -20,7 +20,7 @@
         "multidimensional-interface",
         "workspace",
         "ai-agents",
-        "coding-agent",
+        "agent",
         "subagents",
         "team",
         "multiplayer",

@@ -1,8 +1,8 @@
-# Buivo for your coding agent
+# Buivo for your agent
 
 [Buivo](https://buivo.ai) is the first workspace where teams and AI agents draw what gets built. It is a multidimensional interface between people and AI, not a turn-based chat.
 
-You draw how your app works, its business logic, rules, processes, workflows and data, together with your team, your coding agents and their subagents, in the same space at the same time. The agents build from it. This repository holds the Buivo plugins for Claude Code, Cursor and Codex, and the address that connects ChatGPT, Claude.ai and any other MCP client to Buivo.
+You draw how your app works, its business logic, rules, processes, workflows and data, together with your team, your agents and their subagents, in the same space at the same time. The agents build from it. This repository holds the Buivo plugins for Claude Code, Cursor and Codex, and the address that connects ChatGPT, Claude.ai and any other MCP client to Buivo.
 
 ## Draw to build
 
@@ -16,7 +16,7 @@ Take what was built to production from the same conversation: prepare a deployme
 
 A chat with an AI is turn-based: you write, it answers, one turn at a time. Buivo is a space that you, your team and your agents share in every direction at once: you draw what you mean, point at a part of it, branch, compare options side by side, and see what every agent is doing while it works. It is a new interface between people and AI. What you can explain, discuss and get done is not limited to what fits in a conversation.
 
-## What you do from your coding agent
+## What you do from your agent
 
 | You want to | What happens |
 |---|---|
@@ -38,7 +38,7 @@ claude plugin marketplace add Buivo/buivo-plugins
 claude plugin install buivo@buivo-plugins
 ```
 
-Then, once, in a Claude Code session: run `/mcp`, choose `buivo`, sign in in the browser, and run `/buivo:status`. Claude Code 2.1.331 or newer is needed. To update: `claude plugin marketplace update buivo-plugins`, then `claude plugin update buivo@buivo-plugins`.
+Then, once, in a Claude Code session: run `/mcp`, choose `buivo`, sign in in the browser, and run `/buivo:status`. Claude Code 2.1.331 or newer is needed (2.1.345 or newer for the idle wake-up). To update: `claude plugin marketplace update buivo-plugins`, then `claude plugin update buivo@buivo-plugins`.
 
 ### Cursor
 

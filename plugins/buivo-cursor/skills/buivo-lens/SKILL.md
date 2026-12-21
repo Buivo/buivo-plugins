@@ -36,7 +36,7 @@ Before building something that depends on how the business works (pricing, custo
 
 - `canvas_find`: from the person's words to element ids. Every other canvas tool starts from an id.
 - `canvas_get_node`: the six dimensions of one element and who stated each claim. Behavioral holds the rules its arrows state; contextual holds its notes.
-- `canvas_neighbors`, `canvas_members_of` (a group or a `unit:<n>`), `canvas_path`: what connects to it, what a group or unit holds, how two elements relate.
+- `canvas_neighbors`, `canvas_members_of` (a group or a `unit:<id>`), `canvas_path`: what connects to it, what a group or unit holds, how two elements relate.
 - `canvas_sequence`: the business flow it belongs to, in order.
 - `lens_section`: the typed LENS part, for exact fields and types.
 - `canvas_source_of`: who stated a claim. No actor means the source is unknown; never assume it was the person.

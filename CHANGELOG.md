@@ -2,6 +2,17 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.5 (2026-12-21)
+
+- **Claude Code:** a session that is idle at its prompt wakes when Buivo has a build order waiting for it. The plugin arms one waiter when a turn ends (`scripts/idle-wake.sh`, a `Stop` hook with `asyncRewake`): every 15 seconds it asks Buivo whether an order waits for this session and, when one does, wakes the session with that prompt. A prompt, a tool use or the end of the session stops it, and it runs for up to an hour. It sends nothing about what you type or run. **Needs Claude Code 2.1.345 or newer:** from that release a background hook that exits with code 2 reaches Claude; with an older Claude Code the order is still shown to you in Buivo to copy, as before.
+- **Claude Code:** the questions agent says what to do with a question the project's autonomy handed to the coding client: when the project does not settle it, answer with `decline` and a reason. That means you are unsure, and Buivo hands the question back to Bui or to the person.
+
+## 0.7.4 (2026-12-20)
+
+- **Claude Code, Cursor and Codex:** a client that builds with its own harness says what its loop is and where in it it is, so the Build panel draws that loop. Every order of a build stage carries `reporting` (what to report, and the feature and part ids of the order); the skills ask for `report_loop` (your stages in your words, the edges, your subagents) before you start, and `report_stage` at every start and end of one of your stages, with the part ids, a short step and the subagent.
+- **Claude Code:** the builder agent, `/order` and `/build` may call `report_loop` and `report_stage`.
+- **Claude Code, Cursor and Codex:** a client that builds a project boots and debugs its app with `app_runtime` (status, logs with secrets hidden, restart that keeps the app's env, env names, never values); the `build-stages` skill says when. **Claude Code:** the builder agent, `/order` and `/build` may call it.
+
 ## 0.7.3 (2026-12-19)
 
 - **Claude Code:** the builder and questions agents and `/build`, `/draw`, `/lens`, `/order`, `/questions` may read `read_answers_guide`, the new tool of the Buivo MCP server that says what each field of the answers of read_page, canvas_get_node, canvas_overview, draw_from_code_status and lens_section means. Those meanings moved out of the tools' descriptions so the tool list fits Claude's connector directory.

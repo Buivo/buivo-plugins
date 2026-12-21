@@ -2,7 +2,12 @@
 # The passive hooks of the Buivo plugin: one hook of Claude Code, handed to the Buivo hook door (`<MCP origin>/mcp/hook-door`).
 #
 # Usage: sh hook-door.sh <event>        (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as Claude Code gives it)
-#   <event>  the hook: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, TaskCreated, TaskCompleted, SessionEnd
+#   <event>  the hook: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, TaskCreated, TaskCompleted, SessionEnd;
+#            or BuivoIdleWake, the ask of the idle waiter (`idle-wake.sh`, which runs this script): Buivo's answer is then the bare prompt the waiter wakes the
+#            session with, printed as it is.
+#
+# THE IDLE WAITER. A prompt, a tool use or the end of the session means the session is not idle: the waiter of that session (`idle-wake.sh`) is disarmed here (its
+# marker file is removed) and stops at its next look.
 #
 # WHY A COMMAND HOOK. Claude Code never starts a sign-in for an `mcp_tool` hook, and prints one as failed after every prompt and tool use while the Buivo server is not
 # connected ("Authentication required"): a person who removed the connection saw 1,015 red lines in one session. A command hook that prints nothing and exits 0 is silent.
@@ -78,6 +83,12 @@ else
   have_state=0
 fi
 quiet_file="$state_dir/$session.quiet"
+wake_file="$state_dir/$session.wake"
+
+# The session is at work again (the person typed, a tool runs) or it ended: its idle waiter has nothing to wait for.
+case $event in
+  UserPromptSubmit | PreToolUse | SessionEnd) [ "$have_state" = 1 ] && rm -f "$wake_file" ;;
+esac
 live_file="$state_dir/$session.live"
 context_file="$state_dir/$session.context"
 
@@ -160,7 +171,11 @@ ask "$(printf '{"context":%s,"event":"%s","hook":%s}' "$context" "$event" "$hook
 [ "$status" = 200 ] || go_quiet
 mark "$live_file"
 
-# What Buivo has to tell the model: one JSON line, or nothing.
+# What Buivo has to tell the model: one JSON line, or nothing. To the idle waiter, the bare prompt.
+if [ "$event" = BuivoIdleWake ]; then
+  [ -n "$answer" ] && printf '%s\n' "$answer"
+  exit 0
+fi
 case $answer in
   '{'*) printf '%s\n' "$answer" ;;
 esac
