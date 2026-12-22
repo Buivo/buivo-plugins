@@ -34,4 +34,8 @@ Never change `codeMode` or `interpretationMode` with `update_project_settings` w
 3. `request_build`: starts the build from the latest LENS. It answers that the run started and goes on in the background, or that one is already running and nothing new started, so asking again is safe. Buivo refuses it when the project's code mode is off, when the project has no GitHub repository yet, when it has no LENS yet, or when the person may not edit the project: say which one the answer names and stop.
 4. Never call `request_build` or `request_interpretation` in a loop to retry. Watch with `get_notices` between pieces of work and tell the person what you see.
 
+## What you take
+
+When `request_build` answers `choose_first_take`, nothing started: tell the person what there is by level (whole app, shared foundation built first, features, parts) and ask which; never pick for them. Then call `request_build` with `take` set to their keys, saying what you take. A feature whose foundation is not merged `waits` for it.
+
 When this client is the project's builder, the build reaches you as orders: follow the skill buivo-order. To change code by hand from the canvas, read the drawing first with the skill buivo-lens.

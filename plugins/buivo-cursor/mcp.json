@@ -1,7 +1,10 @@
 {
   "mcpServers": {
     "buivo": {
-      "url": "https://mcp.buivo.ai/mcp"
+      "url": "https://mcp.buivo.ai/mcp",
+      "headers": {
+        "X-Buivo-Sandbox-Slot": "${env:BUIVO_SANDBOX_SLOT}"
+      }
     }
   }
 }

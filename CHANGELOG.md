@@ -2,6 +2,13 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.6 (2026-12-21)
+
+- **Claude Code, Cursor and Codex:** each session says which BuiSandbox it runs in (from `BUIVO_SANDBOX_SLOT`, which every BuiSandbox now sets: Claude Code in its environment report, Cursor and Codex in the `X-Buivo-Sandbox-Slot` header of their MCP files), so Buivo hands a session the orders of the take that builds in that sandbox, and checks the delivery there. An order says which sandbox is its own (`workspace.sandbox`).
+- **Claude Code, Cursor and Codex:** `submit_work` may answer `pending`: the sandbox the code lives in was asleep, Buivo is starting it and KEEPS the delivery. Do not deliver again and do not ask the person to start anything: ask for your next order.
+- **Claude Code:** in a BuiSandbox, Buivo finds the project from the sandbox itself (a sandbox belongs to one project), before the folder's repository. The session is told that a Buivo connector of your Claude account is another Buivo, without this project: when the plugin's server is unreachable the session says so and stops instead of using the connector.
+- **Claude Code, Cursor and Codex:** `app_runtime` takes your `sessionId`, so it reaches the sandbox of the order you hold, not the project's main one.
+
 ## 0.7.5 (2026-12-21)
 
 - **Claude Code:** a session that is idle at its prompt wakes when Buivo has a build order waiting for it. The plugin arms one waiter when a turn ends (`scripts/idle-wake.sh`, a `Stop` hook with `asyncRewake`): every 15 seconds it asks Buivo whether an order waits for this session and, when one does, wakes the session with that prompt. A prompt, a tool use or the end of the session stops it, and it runs for up to an hour. It sends nothing about what you type or run. **Needs Claude Code 2.1.345 or newer:** from that release a background hook that exits with code 2 reaches Claude; with an older Claude Code the order is still shown to you in Buivo to copy, as before.

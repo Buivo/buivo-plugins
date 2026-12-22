@@ -35,7 +35,7 @@ Asking again with the same session returns the order you hold and renews your cl
 
 ## Read first
 
-An order of a build stage carries `reporting`: Buivo asks you to say your own loop and where in it you are, with the ids of this order. Do what it asks while you work, in your own way of building; it never changes how Buivo checks the result. An answer with `instructions` carries a note a person of the team left on THIS order before you took it: read it before anything else and follow it where it does not contradict the order (the order's rules, owned files and forbidden paths always win; say so in `unstated` when they clash). Call each step of `reading.read`, in order, with its `args`. For execute and fix, open every element of `node.elementIds` with `canvas_get_node` before building from it: an element you never opened is shown to the person as unverified on your delivery. Write `forbiddenPaths` and `heldForPerson` to `.buivo/held-paths.txt`, one per line, and before every `submit_work` keep the exact delivery in `.buivo/deliveries/<orderId>.json`. Both stay out of a delivery: add `.buivo/` to `.git/info/exclude` once; Buivo leaves `.buivo/` out of what it takes in anyway. An order with `correction` is the previous work again: start from the delivery kept for `correction.of`, change only what `correction.violations` name and fix every one; never undo an item marked "fixed in a later attempt, keep it fixed".
+An order of a build stage carries `reporting`: say your own loop and where you are in it, as it asks; it never changes how Buivo checks the result. An answer with `instructions` carries a note a person of the team left on THIS order before you took it: read it first and follow it unless the order's rules, owned files or forbidden paths say otherwise (say so in `unstated`). Call each step of `reading.read`, in order, with its `args`. For execute and fix, open every element of `node.elementIds` with `canvas_get_node` before building from it: an element you never opened is shown to the person as unverified on your delivery. Write `forbiddenPaths` and `heldForPerson` to `.buivo/held-paths.txt`, one per line, and before every `submit_work` keep the exact delivery in `.buivo/deliveries/<orderId>.json`. Both stay out of a delivery: add `.buivo/` to `.git/info/exclude` once; Buivo leaves `.buivo/` out of what it takes in anyway. An order with `correction` is the previous work again: start from the delivery kept for `correction.of`, change only what `correction.violations` name and fix every one; never undo an item marked "fixed in a later attempt, keep it fixed".
 
 When the drawing does not say what the order needs, ask with `ask_the_team` (one short question), deliver what is clear and state the rest. Never fill in a field, rule or type the drawing does not state. A choice only yours (an env name, a file layout, a retry, a port) is no question: make it and say it in `unstated` with `decidedBy` `code`; the person sees an assumption and is not asked.
 
@@ -73,7 +73,10 @@ Copy both values from the order exactly. Never run `verify.commands` yourself in
 
 ### In a cloud sandbox (no bridge)
 
-A cloud client (Claude Code on the web, Codex cloud, a Cursor background agent, the Copilot agent) has no bridge, no token a shell can use (never put a token in a command) and often a network that reaches only the repository. Use `git` when listed: push to a branch of your own (your client may allow only its own names, such as `claude/...`); when the upload address cannot be reached, `git` is the way, and with neither, tell the person in one line and stop. After a sandbox is reclaimed, ask for the order again with the same `sessionId`: fresh addresses come with it. A sandbox-not-running answer: tell the person to start the project's sandbox in Buivo, then deliver again.
+A cloud client (Claude Code on the web, Codex cloud, a Cursor background agent, the Copilot agent) has no bridge, no token a shell can use (never put a token in a command) and often a network that reaches only the repository. Use `git` when listed: push to a branch of your own (your client may allow only its own names, such as `claude/...`); when the upload address cannot be reached, `git` is the way, and with neither, tell the person in one line and stop. After a sandbox is reclaimed, ask for the order again with the same `sessionId`: fresh addresses come with it.
+
+### In BuiSandbox
+In BuiSandbox, `workspace.sandbox` of the order names the sandbox that is the order's own: commit there; with a `worktree`, only in `worktree.path` on `worktree.branch`. A `pending` answer to `submit_work` means that sandbox was asleep: Buivo kept your delivery and starts it; do not deliver again, never ask the person to start a sandbox, call get_work_order.
 
 ### Hand in the code
 
@@ -96,6 +99,9 @@ Upload `node.patch` like a bundle and send `{ "transport": "patch", "bundleId": 
 An order for you that you cannot do at all goes back with `decline_work_order` (`orderId`, `reason`, `why`), never in silence. `reason`: `cannot_access_repository`, `not_signed_in`, `needs_a_decision` (only the person can decide; `ask_the_team` cannot settle it) or `cannot_do_it`. `why`: what you tried and what stopped you, at most 500 characters. Never put a secret, a token or a key in it: the team reads it.
 
 First do what is yours: read the order, `ask_the_team`, fix your environment. Never give an order back to skip hard or long work, or work you have not started. `another_connection_builds` is not a reason to give an order back. It answers `declined` (Buivo asked the person; it never hands the order to another builder) or `already_closed`: either way do not call `submit_work` for it, and do not build it; tell the person in one line what you gave back and why, then `get_work_order`.
+
+## Your take's run
+Only on the person's ask: `control_take_run` with `take.takeId` and the action.
 
 ## When Buivo refuses
 

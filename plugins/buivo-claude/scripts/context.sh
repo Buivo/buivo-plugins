@@ -20,6 +20,7 @@
 #   (nothing)                                anything else: no folder found, a garbled argument, no file, no repository, no usable remote
 # and, ALWAYS, a report of where this session runs (the environment of the session: a fact read live, never configured, never an authority):
 #   "X-Buivo-Environment":"{\"markers\":[\"SSH_TTY\"],\"os\":\"linux\",\"hostname\":\"dev-box\"}"   compact JSON: `markers`, `os` and `hostname` when they have a safe shape
+#   and, in a BuiSandbox, `slot`: the sandbox slot id buisandbox-api set as BUIVO_SANDBOX_SLOT (a UUID, nothing else): which of a person's sandboxes this session is in
 # `markers` are the NAMES (never the values) of the environment variables from a fixed list that are set and not empty in this very process:
 # BUIVO_WORKSPACE, BUIVO_DESKTOP (Buivo Desktop sets it in the clients it opens), CLAUDE_CODE_REMOTE and CLAUDE_CODE_REMOTE_SESSION_ID (Claude Code on the
 # web; documented at https://code.claude.com/docs/en/env-vars), CODESPACES and CODESPACE_NAME (GitHub Codespaces; documented by GitHub), SSH_CONNECTION and
@@ -55,7 +56,7 @@
 # and, when its manifest says it, the version of this plugin:
 #   "X-Buivo-Plugin-Version":"X.Y.Z"         `version` of ../.claude-plugin/plugin.json, so Buivo can say when a newer plugin is out and how to update it
 #
-# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir>, whether BUIVO_WORKROOM_SOCKET is a socket, the markers above, the file of the id and the version in its own manifest. It never prints the userinfo of a remote (a user, a password or
+# It reads nothing but <dir>/.buivo/project, whether <dir>/.buivo/declined exists, the git remotes of <dir>, whether BUIVO_WORKROOM_SOCKET is a socket, the markers above, BUIVO_SANDBOX_SLOT, the file of the id and the version in its own manifest. It never prints the userinfo of a remote (a user, a password or
 # a token before the @ of a URL): the host part of every URL is discarded, never parsed. Limit of the argument form: a project path with a
 # literal `$`, a backtick or a double quote in it is changed by the shell before this script sees it; it then names no directory, or another
 # one, and the answer is `{}` or a wrong hint that the server checks against the person's grant.
@@ -100,7 +101,13 @@ case $report_host in
   bsb-*) ;;
   *) report_host='' ;;
 esac
-report="{\\\"markers\\\":[$markers]${report_os:+,\\\"os\\\":\\\"$report_os\\\"}${report_host:+,\\\"hostname\\\":\\\"$report_host\\\"}}"
+# The BuiSandbox slot this session runs in: buisandbox-api sets BUIVO_SANDBOX_SLOT on every sandbox (its slot id, a UUID). Only a UUID leaves the sandbox.
+report_slot=${BUIVO_SANDBOX_SLOT:-}
+case $report_slot in
+  [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
+  *) report_slot='' ;;
+esac
+report="{\\\"markers\\\":[$markers]${report_os:+,\\\"os\\\":\\\"$report_os\\\"}${report_host:+,\\\"hostname\\\":\\\"$report_host\\\"}${report_slot:+,\\\"slot\\\":\\\"$report_slot\\\"}}"
 environment_member="\"X-Buivo-Environment\":\"$report\""
 
 # The id of this installation: read from its file, or made once (see the usage note above). Sets `installation_id` to 32 lowercase hex characters, or to nothing.
