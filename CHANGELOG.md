@@ -2,6 +2,12 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.7 (2026-12-22)
+
+- **Claude Code:** a session is online in Buivo as soon as it is open, and wakes for a build order before anybody types in it. The idle waiter of 0.7.5 is now armed when a session starts, resumes or is cleared too, not only when a turn ends, and it waits for up to eight hours (it was one). In a folder with no Buivo project and no repository, or when you are not signed in, it asks once and ends. Needs Claude Code 2.1.345 or newer, as before.
+- **Claude Code:** a slow or busy Buivo no longer loses part of a turn in the Workroom. A hook that got no answer used to be dropped, and the session said nothing for two minutes; it is now kept on your disk (only your user can read it, for 30 minutes at most, removed at the end of the session) and sent again, in order and once, by the next hook or by the idle waiter. A connection that is removed still goes quiet at once, and what was kept is deleted unsent. One huge tool output no longer silences the session either: only that one is dropped.
+- **Cursor and Codex:** no change; the three plugins share one version.
+
 ## 0.7.6 (2026-12-21)
 
 - **Claude Code, Cursor and Codex:** each session says which BuiSandbox it runs in (from `BUIVO_SANDBOX_SLOT`, which every BuiSandbox now sets: Claude Code in its environment report, Cursor and Codex in the `X-Buivo-Sandbox-Slot` header of their MCP files), so Buivo hands a session the orders of the take that builds in that sandbox, and checks the delivery there. An order says which sandbox is its own (`workspace.sandbox`).

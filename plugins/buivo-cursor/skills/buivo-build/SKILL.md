@@ -36,6 +36,6 @@ Never change `codeMode` or `interpretationMode` with `update_project_settings` w
 
 ## What you take
 
-When `request_build` answers `choose_first_take`, nothing started: tell the person what there is by level (whole app, shared foundation built first, features, parts) and ask which; never pick for them. Then call `request_build` with `take` set to their keys, saying what you take. A feature whose foundation is not merged `waits` for it.
+When `request_build` answers `choose_first_take`, nothing started: tell the person what there is by level (whole app, app setup built first, features, parts) and ask which; never pick for them. Then call `request_build` with `take` set to their keys, saying what you take. A feature whose foundation is not merged `waits` for it.
 
 When this client is the project's builder, the build reaches you as orders: follow the skill buivo-order. To change code by hand from the canvas, read the drawing first with the skill buivo-lens.

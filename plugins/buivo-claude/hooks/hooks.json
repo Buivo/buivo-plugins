@@ -30,6 +30,17 @@
             "timeout": 3
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/idle-wake.sh\"",
+            "timeout": 28800,
+            "asyncRewake": true
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -147,7 +158,7 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/idle-wake.sh\"",
-            "timeout": 3600,
+            "timeout": 28800,
             "asyncRewake": true
           }
         ]

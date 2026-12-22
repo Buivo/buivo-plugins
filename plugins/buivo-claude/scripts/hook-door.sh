@@ -18,23 +18,55 @@
 #
 # WHO MAY BE ANSWERED. Only the connection decides. The script sends the id of this installation (`X-Buivo-Installation`: 128 random bits `context.sh` made once, kept in
 # $CLAUDE_PLUGIN_DATA or the Claude config folder, and sent to Buivo only). Buivo answers an id that is bound to a connection with a live sign-in, and answers every other id
-# with a 204: never signed in, or removed in Buivo. After a 204 (or any refusal, or no answer) the script says nothing and sends nothing for the rest of this session, for
-# two minutes at a time, so a signed-out client costs Buivo one small call now and then and shows the person nothing.
+# with a 204: never signed in, or removed in Buivo. After a 204, a 401 or a 403 the script says nothing and sends nothing for the rest of this session, for two minutes at a
+# time, so a signed-out client costs Buivo one small call now and then and shows the person nothing. The same holds when Buivo does not answer a machine it said no "yes" to in the
+# last hours.
+#
+# AN ANSWER THAT DOES NOT COME IS NOT A NO. A slow network, a busy Buivo (429, 5xx) or a time limit says nothing about the connection. While Buivo said "yes" in the last hours,
+# a hook of the Workroom that did not get through is KEPT (see below) and the script waits some seconds (3, 6, 12, 24, then 30), not two minutes, before it calls again. The hooks of
+# those seconds are kept too, without a call. The next hook that may call sends what is kept first, oldest first, and then itself. `Stop` calls whatever the wait says, because no
+# hook follows it until the person types; what is still kept then goes with the asks of the idle waiter. (One slow answer used to silence a session for two minutes and its
+# events were lost, the answer of the turn with them: 2026-12-22.)
 #
 # WHAT LEAVES THE MACHINE. A signed-out client sends the installation id, the folder's project hints (what `context.sh` prints for the MCP server: the project id or the git
 # remotes as owner/name, and the names of the variables that say where the session runs) and the NAME of the event: a probe, which carries no hook. The hook's own JSON
 # (what the person typed, the tool and its input and output) is sent only while the connection answered "yes" in the last minute, and Buivo drops it unread if the connection
-# was removed in that minute. The id authorises passive activity and nothing else: the door reads and writes no project data.
+# was removed in that minute. This holds for a kept hook too: it waits for a new "yes" before it is sent. The id authorises passive activity and nothing else: the door reads and
+# writes no project data.
+#
+# WHAT RESTS ON THE DISK. While Buivo said "yes" in the last hours, the hook's own JSON is written to a folder only this user can read (`<session>.kept`) before it is sent, because
+# Claude Code may stop a hook in the middle, and is removed when Buivo took it: normally within a second. When Buivo cannot be reached it stays there: hooks of the last 30 minutes,
+# at most 200 of them and 4 MB per session, the oldest dropped first. All of it is removed at the end of the session, and at once when Buivo says the connection is not live. (What a
+# killed session left is removed by the next session that runs.) A hook that only shows the client at work (PreToolUse, the tasks, the waiter's ask) is never kept: late, it says
+# nothing. In a BuiSandbox the folder is under /tmp, never in the workspace, which is committed and snapshotted.
+#
+# ONCE. A hook that is sent again may have arrived the first time (Buivo took it and its answer was late), so each one has an id made here and Buivo takes an id once. It also says how
+# many seconds ago it happened, so a late event has its own time in the Workroom. Two hooks may run at the same time: each writes its own file, and one at a time sends what is kept.
 #
 # It reads the Buivo address from the plugin's own setting (`buivo_url`, which Claude Code gives a hook as $CLAUDE_PLUGIN_OPTION_BUIVO_URL) and talks to nothing else.
 
 exec 2>/dev/null
 LC_ALL=C
+umask 077
 
 event=$1
 case $event in
   '' | *[!A-Za-z_]*) exit 0 ;;
 esac
+
+# How long a "yes" lasts, in seconds: a hook is sent only within the first, and kept only within the second.
+SEND_WITHIN=60
+KEEP_WITHIN=14400
+# What is kept: for how many seconds, and how many hooks and bytes of one session.
+KEPT_SECONDS=1800
+KEPT_HOOKS=200
+KEPT_BYTES=4000000
+# One call: its kept hooks at most, their bytes at most (Buivo reads no body past 2.1 MB), and the bytes of one hook at most (a bigger one is dropped, alone).
+CALL_HOOKS=20
+CALL_BYTES=1500000
+HOOK_BYTES=2000000
+# The longest wait between two calls while Buivo does not answer, in seconds.
+WAIT_MOST=30
 
 # Where Buivo is: the same setting the MCP server's address is (its origin followed by /mcp). No setting, no door.
 base=${CLAUDE_PLUGIN_OPTION_BUIVO_URL:-}
@@ -61,8 +93,14 @@ case $session in
 esac
 [ "${#session}" -le 100 ] || exit 0
 
-# Where the markers are kept: the plugin's own data folder when Claude Code gives one, else a folder of this user in the temporary folder. Only a folder this user owns is used.
-if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+# Where the markers and the kept hooks are: the plugin's own data folder when Claude Code gives one, else a folder of this user in the temporary folder. In a BuiSandbox, where the
+# plugin's data folder is in the workspace, beside the installation id (`context.sh`). `idle-wake.sh` finds it the same way. Only a folder this user owns is used.
+if [ -n "${BUIVO_WORKSPACE:-}" ]; then
+  case ${CLAUDE_CONFIG_DIR:-} in
+    /tmp/buivo-logins/*) state_dir="${CLAUDE_CONFIG_DIR%/}/buivo/hook-door" ;;
+    *) state_dir="/tmp/buivo-installation-$(id -u)/hook-door" ;;
+  esac
+elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   state_dir="${CLAUDE_PLUGIN_DATA%/}/hook-door"
 else
   temporary=${TMPDIR:-/tmp}
@@ -76,7 +114,7 @@ case $state_dir in
   /*) ;;
   *) exit 0 ;;
 esac
-(umask 077 && mkdir -p "$state_dir")
+mkdir -p "$state_dir"
 if [ -d "$state_dir" ] && [ -n "$(find "$state_dir" -maxdepth 0 -type d -user "$(id -u)")" ]; then
   have_state=1
 else
@@ -84,21 +122,27 @@ else
 fi
 quiet_file="$state_dir/$session.quiet"
 wake_file="$state_dir/$session.wake"
+live_file="$state_dir/$session.live"
+context_file="$state_dir/$session.context"
+wait_file="$state_dir/$session.wait"
+kept_dir="$state_dir/$session.kept"
+lock_file="$kept_dir/lock"
+# The last "yes" to any session here: the connection is the installation's, not the session's.
+yes_file="$state_dir/installation.yes"
 
 # The session is at work again (the person typed, a tool runs) or it ended: its idle waiter has nothing to wait for.
 case $event in
   UserPromptSubmit | PreToolUse | SessionEnd) [ "$have_state" = 1 ] && rm -f "$wake_file" ;;
 esac
-live_file="$state_dir/$session.live"
-context_file="$state_dir/$session.context"
 
 # The time now, in seconds. A marker file holds, on its first line, the time it was written: `find -mmin` counts minutes differently on Linux and on macOS, a time in the file does not.
 now=$(date +%s)
 
 # Whether the marker `$1` was written less than `$2` seconds ago.
 fresh() {
-  [ "$have_state" = 1 ] || return 1
-  written=$(head -n 1 "$1")
+  [ "$have_state" = 1 ] && [ -f "$1" ] || return 1
+  written=''
+  read -r written <"$1"
   case $written in
     '' | *[!0-9]*) return 1 ;;
   esac
@@ -110,21 +154,175 @@ mark() {
   [ "$have_state" = 1 ] && printf '%s\n' "$now" >"$1"
 }
 
-# Said nothing for the next two minutes: Buivo did not say yes, or did not answer.
-go_quiet() {
-  if [ "$have_state" = 1 ]; then
-    rm -f "$live_file"
-    mark "$quiet_file"
+# Removes every hook this session kept, and the folder.
+forget_kept() {
+  [ -d "$kept_dir" ] || return 0
+  rm -f "${kept_dir:?}"/[0-9a-z]*
+  rmdir "$kept_dir"
+}
+
+# A session that ended leaves nothing of what it kept.
+forget_ended() {
+  if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
+    forget_kept
+    rm -f "$wait_file"
   fi
+}
+finish() {
+  forget_ended
   exit 0
 }
 
-fresh "$quiet_file" 120 && exit 0
+# Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
+go_quiet() {
+  if [ "$have_state" = 1 ]; then
+    rm -f "$live_file" "$yes_file" "$wait_file"
+    forget_kept
+    mark "$quiet_file"
+  fi
+  finish
+}
+
+# ─── The kept hooks ───
+# One file per hook, the hook's own JSON and nothing else, named <place>-<time>-<process>-<bytes>-<event>.<state>. The place counts up from what is there, so the names sort in the
+# order the hooks ran (a second is too long to tell two hooks apart). The state is `now` while the hook that wrote it still runs and `late` when it did not get through; a `now` older
+# than 10 seconds is of a hook that was stopped in the middle, and late too. <time>-<process> is the id Buivo takes once.
+own=''
+
+# Reads the name of the file `$1` into kept_name, kept_time, kept_id, kept_bytes and kept_event. Returns 1 for a file that is none of these.
+read_name() {
+  kept_name=${1##*/}
+  kept_rest=${kept_name#*-}
+  kept_time=${kept_rest%%-*}
+  kept_rest=${kept_rest#*-}
+  kept_id="$kept_time-${kept_rest%%-*}"
+  kept_rest=${kept_rest#*-}
+  kept_bytes=${kept_rest%%-*}
+  kept_event=${kept_rest#*-}
+  kept_event=${kept_event%.*}
+  case $kept_time in
+    '' | *[!0-9]*) return 1 ;;
+  esac
+  case $kept_bytes in
+    '' | *[!0-9]*) return 1 ;;
+  esac
+}
+
+# Writes this hook to the folder before it is sent. With no folder to write to, the hook is only sent.
+keep_own() {
+  mkdir -p "$kept_dir" || return 0
+  place=100000
+  for kept_file in "$kept_dir"/[0-9]*; do
+    read_name "$kept_file" && place=${kept_name%%-*}
+  done
+  own="$((place + 1))-$now-$$-${#hook}-$event"
+  # Written aside and then renamed: whoever sends the kept hooks never reads half of one.
+  if ! { printf '%s' "$hook" >"$kept_dir/w.$$" && mv "$kept_dir/w.$$" "$kept_dir/$own.now"; }; then
+    rm -f "${kept_dir:?}/w.$$"
+    own=''
+  fi
+}
+
+# This hook did not get through: it waits for a next call. The oldest are dropped when more is kept than a session may keep.
+leave_own() {
+  [ -n "$own" ] || return 0
+  mv "$kept_dir/$own.now" "$kept_dir/$own.late"
+  hooks_kept=0
+  bytes_kept=0
+  for kept_file in "$kept_dir"/[0-9]*; do
+    read_name "$kept_file" || continue
+    hooks_kept=$((hooks_kept + 1))
+    bytes_kept=$((bytes_kept + kept_bytes))
+  done
+  for kept_file in "$kept_dir"/[0-9]*; do
+    [ "$hooks_kept" -gt "$KEPT_HOOKS" ] || [ "$bytes_kept" -gt "$KEPT_BYTES" ] || break
+    read_name "$kept_file" || continue
+    rm -f "${kept_dir:?}/${kept_name:?}"
+    hooks_kept=$((hooks_kept - 1))
+    bytes_kept=$((bytes_kept - kept_bytes))
+  done
+}
+
+# Sets `batch` to the names of the kept hooks the next call takes, oldest first, and removes the ones that are too old. Returns 1 when there is none.
+gather() {
+  batch=''
+  batch_hooks=0
+  batch_bytes=0
+  [ "$have_state" = 1 ] || return 1
+  for kept_file in "$kept_dir"/[0-9]*; do
+    read_name "$kept_file" || continue
+    age=$((now - kept_time))
+    case $kept_name in
+      *.now) [ "$age" -gt 10 ] || continue ;;
+    esac
+    if [ "$age" -gt "$KEPT_SECONDS" ]; then
+      rm -f "${kept_dir:?}/${kept_name:?}"
+      continue
+    fi
+    batch_bytes=$((batch_bytes + kept_bytes))
+    [ "$batch_hooks" = 0 ] || [ "$batch_bytes" -le "$CALL_BYTES" ] || break
+    batch="$batch $kept_name"
+    batch_hooks=$((batch_hooks + 1))
+    [ "$batch_hooks" -lt "$CALL_HOOKS" ] || break
+  done
+  [ -n "$batch" ]
+}
+
+# One hook at a time sends what is kept. The lock is a link to a file that already holds its time, so it is never there without one; after 15 seconds its hook is dead (Claude Code
+# stops a hook after 5). Two that take an old lock in the same instant would both send: Buivo takes each id once, so nothing is said twice.
+take_lock() {
+  lock_made="$kept_dir/l.$$"
+  printf '%s\n' "$now" >"$lock_made"
+  locked=0
+  if ln "$lock_made" "$lock_file"; then
+    locked=1
+  elif ! fresh "$lock_file" 15; then
+    rm -f "$lock_file"
+    ln "$lock_made" "$lock_file" && locked=1
+  fi
+  rm -f "$lock_made"
+  [ "$locked" = 1 ]
+}
+
+if fresh "$quiet_file" 120; then
+  finish
+fi
+
+# A hook too big for one call is dropped, and nothing else with it.
+[ "${#hook}" -le "$HOOK_BYTES" ] || finish
+
+# Whether the Workroom is told of this hook. The others only show the client at work, and `SessionEnd` has no hook after it that could send it.
+for_workroom=1
+case $event in
+  PreToolUse | TaskCreated | TaskCompleted | BuivoIdleWake | SessionEnd) for_workroom=0 ;;
+esac
+[ "$for_workroom" = 1 ] && fresh "$yes_file" "$KEEP_WITHIN" && keep_own
+
+# Buivo did not answer some seconds ago: no call yet. The end of a turn and the end of the session call anyway: nothing may follow them.
+waiting_seconds=0
+if [ "$have_state" = 1 ] && [ -f "$wait_file" ]; then
+  { read -r _ && read -r waiting_seconds; } <"$wait_file"
+  case $waiting_seconds in
+    '' | *[!0-9]*) waiting_seconds=0 ;;
+  esac
+  case $event in
+    Stop | SessionEnd) ;;
+    *)
+      if fresh "$wait_file" "$waiting_seconds"; then
+        leave_own
+        finish
+      fi
+      ;;
+  esac
+fi
 
 # The scripts beside this one: the context helper and the HTTP helper. A copy of the plugin without the helper says nothing (a missing sourced file would end the shell
 # with an error).
 here=$(cd "$(dirname "$0")" && pwd)
-[ -f "$here/http-post.sh" ] || exit 0
+if [ ! -f "$here/http-post.sh" ]; then
+  leave_own
+  finish
+fi
 . "$here/http-post.sh"
 
 # The context of the MCP server's own requests (`context.sh`): the installation id, the project hints, where the session runs. Kept five minutes, on the second line of its file.
@@ -136,47 +334,154 @@ else
   context=$(sh "$here/context.sh" "$project_dir")
   if [ "$have_state" = 1 ]; then
     printf '%s\n%s\n' "$now" "$context" >"$context_file"
+    # What sessions that were killed left behind: their kept hooks after half an hour, their markers after half a day.
+    find "$state_dir" -path '*.kept/*' -type f -mmin +30 -exec rm -f {} +
     find "$state_dir" -type f -mmin +720 -exec rm -f {} +
+    find "$state_dir" -type d -name '*.kept' -mmin +720 -exec rmdir {} \;
   fi
 fi
 case $context in
   '{'*'"X-Buivo-Installation":"'*'}') ;;
-  *) exit 0 ;;
+  *)
+    leave_own
+    finish
+    ;;
 esac
 
 # The one call to Buivo: the request on stdin, the reply and then its status on stdout, with the first HTTP client the machine has (curl, else wget, else Node.js:
-# `http-post.sh`, the one way the plugin's scripts post to Buivo). With none of them there is no call, and the script goes quiet as for no answer.
+# `http-post.sh`, the one way the plugin's scripts post to Buivo). With none of them there is no call, which is read as no answer.
 send() {
   buivo_post "$door"
 }
 
-# Sends the request `$1` and sets `status` and `answer` from the reply. Returns 1 when nothing came back.
-status=''
+# The three requests: the name of the event alone, the kept hooks, this hook. The id of this hook is one more member of the context, which an older Buivo passes over.
+probe_request() {
+  printf '{"context":%s,"event":"%s","probe":true}' "$context" "$event"
+}
+late_request() {
+  printf '{"context":%s,"event":"%s","late":[' "$context" "$event"
+  separator=''
+  for kept_name in $batch; do
+    # Removed by another hook since it was listed: passed over.
+    { [ -f "$kept_dir/$kept_name" ] && read_name "$kept_name"; } || continue
+    printf '%s{"id":"%s","age":%s,"event":"%s","hook":' "$separator" "$kept_id" "$((now - kept_time))" "$kept_event"
+    cat "$kept_dir/$kept_name"
+    printf '}'
+    separator=','
+  done
+  printf ']}'
+}
+own_request() {
+  if [ "$for_workroom" = 1 ]; then
+    printf '{"context":{"X-Buivo-Hook-Call":"%s",%s,"event":"%s","hook":%s}' "$now-$$" "${context#?}" "$event" "$hook"
+  else
+    printf '{"context":%s,"event":"%s","hook":%s}' "$context" "$event" "$hook"
+  fi
+}
+
+# Sends what `$1` prints. Sets `answer` to the text of a 200 and `verdict` to what the reply means:
+#   taken     Buivo has it
+#   not_live  the connection is not live: 204, or a refusal of who asks
+#   refused   Buivo is there and does not take THIS request (its shape, its size): sending it again changes nothing
+#   lost      no answer, a busy or broken Buivo, or an answer that is not Buivo's (the page of a captive portal)
 answer=''
 ask() {
-  reply=$(printf '%s' "$1" | send) || return 1
-  status=$(printf '%s\n' "$reply" | tail -n 1)
-  answer=$(printf '%s\n' "$reply" | sed '$d')
-  return 0
+  reply=$("$1" | send)
+  answer=''
+  case $(printf '%s\n' "$reply" | tail -n 1) in
+    200)
+      verdict=taken
+      answer=$(printf '%s\n' "$reply" | sed '$d')
+      case $answer in
+        '<'*) verdict=lost ;;
+      esac
+      ;;
+    204 | 401 | 403) verdict=not_live ;;
+    400 | 413) verdict=refused ;;
+    *) verdict=lost ;;
+  esac
+  if [ "$verdict" = taken ]; then
+    mark "$live_file"
+    mark "$yes_file"
+    waiting_seconds=0
+    rm -f "$wait_file"
+  fi
+}
+
+# No answer. While the connection said "yes" in the last hours it is not a no: this hook stays kept and the next call waits some seconds, longer each time.
+not_through() {
+  fresh "$yes_file" "$KEEP_WITHIN" || go_quiet
+  waiting_seconds=$((waiting_seconds * 2))
+  [ "$waiting_seconds" -ge 3 ] || waiting_seconds=3
+  [ "$waiting_seconds" -le "$WAIT_MOST" ] || waiting_seconds=$WAIT_MOST
+  printf '%s\n%s\n' "$(date +%s)" "$waiting_seconds" >"$wait_file"
+  leave_own
+  finish
+}
+
+# Whether this hook has run for less than `$1` seconds: Claude Code stops a hook after 5, and a call may take 2.
+in_time() {
+  [ $(($(date +%s) - now)) -lt "$1" ]
 }
 
 # No "yes" in the last minute: ask with no hook first, so a client that is not signed in sends Buivo its installation id and the name of an event and nothing else.
-if ! fresh "$live_file" 60; then
-  ask "$(printf '{"context":%s,"event":"%s","probe":true}' "$context" "$event")" || go_quiet
-  [ "$status" = 200 ] || go_quiet
-  mark "$live_file"
+if ! fresh "$live_file" "$SEND_WITHIN"; then
+  ask probe_request
+  case $verdict in
+    taken) ;;
+    not_live) go_quiet ;;
+    *) not_through ;;
+  esac
 fi
 
-ask "$(printf '{"context":%s,"event":"%s","hook":%s}' "$context" "$event" "$hook")" || go_quiet
-[ "$status" = 200 ] || go_quiet
-mark "$live_file"
+# What is kept goes first, so Buivo hears the hooks in the order they ran. Returns 1 when some of it stays: another hook is sending it, or there is no time left.
+send_kept() {
+  gather || return 0
+  take_lock || return 1
+  # Listed again under the lock: the hook that held it may have sent them.
+  while gather; do
+    if ! in_time 2; then
+      rm -f "$lock_file"
+      return 1
+    fi
+    ask late_request
+    case $verdict in
+      taken | refused)
+        for kept_name in $batch; do
+          rm -f "${kept_dir:?}/${kept_name:?}"
+        done
+        ;;
+      not_live) go_quiet ;;
+      lost)
+        rm -f "$lock_file"
+        not_through
+        ;;
+    esac
+  done
+  rm -f "$lock_file"
+}
+all_sent=1
+send_kept || all_sent=0
+# Behind the ones that stay: the next hook, or the idle waiter, sends them all.
+if { [ "$all_sent" = 0 ] && [ -n "$own" ]; } || ! in_time 3; then
+  leave_own
+  finish
+fi
+
+ask own_request
+case $verdict in
+  not_live) go_quiet ;;
+  lost) not_through ;;
+esac
+[ -z "$own" ] || rm -f "${kept_dir:?}/${own:?}.now"
 
 # What Buivo has to tell the model: one JSON line, or nothing. To the idle waiter, the bare prompt.
 if [ "$event" = BuivoIdleWake ]; then
   [ -n "$answer" ] && printf '%s\n' "$answer"
-  exit 0
+  finish
 fi
 case $answer in
   '{'*) printf '%s\n' "$answer" ;;
 esac
+forget_ended
 exit 0
