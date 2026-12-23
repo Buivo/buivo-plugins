@@ -2,6 +2,16 @@
 
 What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.9 (2026-12-22)
+
+- **All three:** your agent runs its own tests. A build order carries `testProof.url`: after committing, the agent runs `run-tests.sh` (in the plugin, or downloaded from that address), which sends Buivo the report of your project's own test runner with the git tree that ran. In BuiSandbox it uses `app_runtime` `test`. Buivo compares the report with the code handed in; it no longer runs the tests or starts the app to approve a claim.
+- **All three:** an objective takes as many tests as it needs (the normal case, each rule, each failure, what the screen shows), plus one journey test for a feature with a screen.
+
+## 0.7.8 (2026-12-22)
+
+- **All three:** the skills say the two ways of building. With a `build` order it is your own harness (you plan, code, test and repair; Buivo only verifies) and the agent reads the LENS, the canvas graph, the drawing and the dimensions before it writes code. With the other orders Buivo's rules hold.
+- **All three:** `app_runtime` can run the order's test command in the sandbox, with the services' variables, before the work is handed in.
+
 ## 0.7.7 (2026-12-22)
 
 - **Claude Code:** a session is online in Buivo as soon as it is open, and wakes for a build order before anybody types in it. The idle waiter of 0.7.5 is now armed when a session starts, resumes or is cleared too, not only when a turn ends, and it waits for up to eight hours (it was one). In a folder with no Buivo project and no repository, or when you are not signed in, it asks once and ends. Needs Claude Code 2.1.345 or newer, as before.

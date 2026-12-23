@@ -17,7 +17,7 @@ In a Buivo project the drawing is the source of truth: what the team drew, and t
 
 A live component on the canvas (React or HTML, placed with `canvas_draw`) is a proposal, not the product: real product code is built in the repository, from the drawing and the LENS.
 
-The canvas and the LENS say what the person wants, what each part means and what must hold; how to build it is yours, and Buivo checks the result. The exact parts are the observable contract: routes, topics, tables, shared contract files, the health route and secret names. For the rest, use your judgment and what the repository already does.
+The canvas and the LENS say what the person wants, what each part means and what must hold; how to build it is yours, and Buivo checks the result. The exact parts are the observable contract: routes, topics, tables, shared contract files, secret names and the health route the preview and the deploy need. For the rest, use your judgment and what the repository already does.
 
 ## First, every session
 
