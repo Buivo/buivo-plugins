@@ -2,6 +2,14 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.12 (2026-12-23)
+
+- **All three:** the draw skill names the place of a key for a component as it is called now: Account, Component API keys (it was Keys for components).
+
+## 0.7.11 (2026-12-23)
+
+- **All three:** the order skill says again never to take an order for a project other than the repository you work in. The sentence was lost in 0.7.10.
+
 ## 0.7.10 (2026-12-23)
 
 - **Grok Build:** the plugin for Cursor is now the plugin for Grok Build, the name Cursor took on 2026-11-30. Nothing to do: it is the same plugin, at the same address, and it keeps your connection.

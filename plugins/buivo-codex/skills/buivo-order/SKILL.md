@@ -33,7 +33,7 @@ If `get_work_order` or `submit_work` is missing, the buivo server is not connect
 
 ## Which project takes orders
 
-An order belongs to ONE project. When `get_work_order` answers `project_required` or `ambiguous_project`, call it again with `project` (an id, or `owner/name`) from the list in the answer: the one whose `repository` is yours. If none is, tell the person and stop. Send the same `project` each call.
+An order belongs to ONE project. When `get_work_order` answers `project_required` or `ambiguous_project`, call it again with `project` (an id, or `owner/name`) from the list in the answer: the one whose `repository` is yours. If none is, tell the person and stop. Send the same `project` each call. Never take an order for a project other than the repository you work in.
 
 **A waiting order IS the person's yes.** When `get_notices` says orders wait for you, or the prompt starts with "Buivo build started by the person.", the person already started the build: take the order now and keep taking them until `get_work_order` says none. Do not ask "Shall I start taking the build orders?"
 
