@@ -3,9 +3,9 @@ name: buivo-lens
 description: Build, implement, change or review code for a Buivo project by reading its canvas and LENS first. Use when the task is about a component, flow, rule or page that the team drew in Buivo, or whenever the buivo MCP server is connected and the work touches what the project describes.
 ---
 
-**In Cursor.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: Cursor Settings, MCP, `buivo`, sign in. Do not work around it.
+**In Grok Build.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: open Customize, find `buivo` and sign in. Do not work around it.
 
-Cursor hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `cursor-` plus 8 random hex characters and send the same one in every call.
+Grok Build hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `grok-build-` plus 8 random hex characters and send the same one in every call.
 
 **Where you run.** Tell Buivo where this session runs, with your first `report_activity` and again when it changes, as `environment`: names only, never a value or a secret. Run `env | cut -d= -f1 | grep -E '^(BUIVO_WORKSPACE|BUIVO_DESKTOP|CLAUDE_CODE_REMOTE|CLAUDE_CODE_REMOTE_SESSION_ID|CODESPACES|CODESPACE_NAME|SSH_CONNECTION|SSH_TTY)$'` (it prints only the names that are set) and `uname -s`, and send `environment: {"markers": [<the names it printed>], "os": "<uname -s in lowercase>"}`; add `"hostname": "<uname -n>"` only when it starts with `bsb-`, never the name of a personal computer. The team sees "reported by the agent": a hint that never decides what you may do; invent none.
 
@@ -28,7 +28,7 @@ The canvas and the LENS say what the person wants, what each part means and what
 
 Which project: pass `project` (an id, or the `owner/name` of its repository) ONLY when a tool answers `project_required` or `ambiguous_project`. The answer lists the projects: take the one whose `repository` you work in and send it in every later call. If none is, ask the person which; never guess.
 
-If a tool says the connection is not signed in, ask the person to sign in to `buivo` (Claude Code: `/mcp`; Codex: `codex mcp login buivo` in a terminal; Cursor: Cursor Settings, MCP, `buivo`). Do not work around it.
+If a tool says the connection is not signed in, ask the person to sign in to `buivo` (Claude Code: `/mcp`; Codex: `codex mcp login buivo` in a terminal; Grok Build: Customize, or `/mcps`, `buivo`). Do not work around it.
 
 ## Before you build a component
 
@@ -65,6 +65,6 @@ When the person asks you to sketch, annotate or take back something, use `canvas
 
 ## Do not
 
-- In Claude Code and in Codex on a computer, do not call `report_activity`: their hooks report what you do (only the kind of step). Cursor and a cloud sandbox have no hooks: there, call `report_activity` yourself (see `work-order`) with one short `summary`, never a secret, command output or file contents.
+- In Claude Code and in Codex on a computer, do not call `report_activity`: their hooks report what you do (only the kind of step). Grok Build and a cloud sandbox have no hooks: there, call `report_activity` yourself (see `work-order`) with one short `summary`, never a secret, command output or file contents.
 - Do not put secrets, tokens or credentials in a question, a drawing, a note or a comment.
 - Do not deploy or touch production unless `whoami` says you may and the person asked for it.

@@ -1,6 +1,13 @@
 # Changelog
 
-What changed in the Buivo plugins for Claude Code, Cursor and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
+What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
+
+## 0.7.10 (2026-12-23)
+
+- **Grok Build:** the plugin for Cursor is now the plugin for Grok Build, the name Cursor took on 2026-11-30. Nothing to do: it is the same plugin, at the same address, and it keeps your connection.
+- **All three:** the draw skill says where to look before drawing, and to look no further: whether the thing is already drawn (then the agent completes, edits or extends that drawing instead of making a second one), and what it depends on (a screen, a flow or a data model of an app that has code is drawn from the files that decide it, with its own layout, words and routes). A drawing that did not land whole is completed with the missing pieces before anything else.
+- **All three:** the answer of a draw names a drawing of the same name the page already had (`like`), with its slab and element ids, and the pieces of a plan that are not on the page (`missing`).
+- **All three:** the order skill says to read every objective of a feature before claiming it (a big order is served short, and `more` names the rest), and that the count of rounds is Buivo's: the agent goes on while an order is open instead of stopping to ask. A claim that leaves objectives with no test is sent back at once with the list, and spends no round.
 
 ## 0.7.9 (2026-12-22)
 

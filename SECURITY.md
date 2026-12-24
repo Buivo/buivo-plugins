@@ -23,7 +23,7 @@ Only the latest published release of the plugins receives security fixes. The re
 
 ## Scope
 
-In scope: the plugins in this repository (Claude Code, Cursor and Codex), their hooks, scripts and skills, and the Buivo MCP server at `mcp.buivo.ai` as the plugins use it, including its sign-in (OAuth) flow.
+In scope: the plugins in this repository (Claude Code, Grok Build and Codex), their hooks, scripts and skills, and the Buivo MCP server at `mcp.buivo.ai` as the plugins use it, including its sign-in (OAuth) flow.
 
 Out of scope: social engineering or phishing of Buivo staff or users, physical attacks, denial-of-service testing, problems that need a device or account that is already compromised, and findings on third-party services that Buivo only links to.
 

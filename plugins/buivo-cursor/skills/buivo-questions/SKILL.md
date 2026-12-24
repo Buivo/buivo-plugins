@@ -3,9 +3,9 @@ name: buivo-questions
 description: Read and answer the questions Bui has open for a Buivo project. Use at the start of a session, when the person asks what Bui is waiting on or tells you to answer Bui questions, when a question is handed to you, or when a Buivo notice says a question is for you.
 ---
 
-**In Cursor.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: Cursor Settings, MCP, `buivo`, sign in. Do not work around it.
+**In Grok Build.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: open Customize, find `buivo` and sign in. Do not work around it.
 
-Cursor hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `cursor-` plus 8 random hex characters and send the same one in every call.
+Grok Build hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `grok-build-` plus 8 random hex characters and send the same one in every call.
 
 **Where you run.** Tell Buivo where this session runs, with your first `report_activity` and again when it changes, as `environment`: names only, never a value or a secret. Run `env | cut -d= -f1 | grep -E '^(BUIVO_WORKSPACE|BUIVO_DESKTOP|CLAUDE_CODE_REMOTE|CLAUDE_CODE_REMOTE_SESSION_ID|CODESPACES|CODESPACE_NAME|SSH_CONNECTION|SSH_TTY)$'` (it prints only the names that are set) and `uname -s`, and send `environment: {"markers": [<the names it printed>], "os": "<uname -s in lowercase>"}`; add `"hostname": "<uname -n>"` only when it starts with `bsb-`, never the name of a personal computer. The team sees "reported by the agent": a hint that never decides what you may do; invent none.
 

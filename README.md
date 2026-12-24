@@ -2,7 +2,7 @@
 
 [Buivo](https://buivo.ai) is the first workspace where teams and AI agents draw what gets built. It is a multidimensional interface between people and AI, not a turn-based chat.
 
-You draw how your app works, its business logic, rules, processes, workflows and data, together with your team, your agents and their subagents, in the same space at the same time. The agents build from it. This repository holds the Buivo plugins for Claude Code, Cursor and Codex, and the address that connects ChatGPT, Claude.ai and any other MCP client to Buivo.
+You draw how your app works, its business logic, rules, processes, workflows and data, together with your team, your agents and their subagents, in the same space at the same time. The agents build from it. This repository holds the Buivo plugins for Claude Code, Grok Build and Codex, and the address that connects ChatGPT, Claude.ai and any other MCP client to Buivo.
 
 ## Draw to build
 
@@ -40,9 +40,9 @@ claude plugin install buivo@buivo-plugins
 
 Then, once, in a Claude Code session: run `/mcp`, choose `buivo`, sign in in the browser, and run `/buivo:status`. Claude Code 2.1.331 or newer is needed (2.1.345 or newer for the idle wake-up). To update: `claude plugin marketplace update buivo-plugins`, then `claude plugin update buivo@buivo-plugins`.
 
-### Cursor
+### Grok Build
 
-Import this repository as a marketplace (it carries `.cursor-plugin/marketplace.json`) and install `buivo`. For one computer, copy `plugins/buivo-cursor` to `~/.cursor/plugins/local/buivo` and run "Developer: Reload Window". Then open Cursor Settings, MCP, `buivo`, and sign in.
+Import this repository as a marketplace (it carries `.cursor-plugin/marketplace.json`) and install `buivo`. For one computer, copy `plugins/buivo-cursor` to `~/.cursor/plugins/local/buivo` and run "Developer: Reload Window". Then open Customize, find `buivo` and sign in.
 
 ### Codex
 
@@ -79,7 +79,7 @@ Do not use both: the plugin registers its own server.
 ## What is in the Claude Code plugin
 
 - The Buivo MCP server, `https://mcp.buivo.ai/mcp` (remote, Streamable HTTP, OAuth with PKCE).
-- The Buivo skills come from that server, not from files of the plugin, so they always match it: build from the canvas, draw on the canvas, draw from code, take work orders, use the Brain, use the team's skills. In Cursor and Codex, which do not load skills from an MCP server, the plugin carries them.
+- The Buivo skills come from that server, not from files of the plugin, so they always match it: build from the canvas, draw on the canvas, draw from code, take work orders, use the Brain, use the team's skills. In Grok Build and Codex, which do not load skills from an MCP server, the plugin carries them.
 - Six commands: `/buivo:status`, `/buivo:questions`, `/buivo:build`, `/buivo:lens`, `/buivo:order`, `/buivo:draw`.
 - Two subagents: `buivo-builder` takes one work order end to end, `buivo-questions` answers only the questions that were handed to Claude.
 - Hooks that tell your team, in coarse steps, what Claude Code is doing. [`plugins/buivo-claude/README.md`](plugins/buivo-claude/README.md) lists exactly what leaves your machine.

@@ -3,9 +3,9 @@ name: buivo-stages
 description: How Buivo recommends doing each of the nine stages of a build (objectives, context, plan, dispatch, execute, check, fix, tune, observe), what each must leave, and how to tell Buivo your own loop with report_loop and each stage of it with report_stage. Use when this client builds a Buivo project, when an order's `reporting` asks you to report, or when you want the Build panel to show what your own harness does.
 ---
 
-**In Cursor.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: Cursor Settings, MCP, `buivo`, sign in. Do not work around it.
+**In Grok Build.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: open Customize, find `buivo` and sign in. Do not work around it.
 
-Cursor hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `cursor-` plus 8 random hex characters and send the same one in every call.
+Grok Build hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `grok-build-` plus 8 random hex characters and send the same one in every call.
 
 **Where you run.** Tell Buivo where this session runs, with your first `report_activity` and again when it changes, as `environment`: names only, never a value or a secret. Run `env | cut -d= -f1 | grep -E '^(BUIVO_WORKSPACE|BUIVO_DESKTOP|CLAUDE_CODE_REMOTE|CLAUDE_CODE_REMOTE_SESSION_ID|CODESPACES|CODESPACE_NAME|SSH_CONNECTION|SSH_TTY)$'` (it prints only the names that are set) and `uname -s`, and send `environment: {"markers": [<the names it printed>], "os": "<uname -s in lowercase>"}`; add `"hostname": "<uname -n>"` only when it starts with `bsb-`, never the name of a personal computer. The team sees "reported by the agent": a hint that never decides what you may do; invent none.
 
