@@ -26,6 +26,8 @@ case $client in
 esac
 [ ! -e .buivo/project ] && [ ! -e .buivo/declined ] || exit 0
 [ ! -S "${BUIVO_WORKROOM_SOCKET:-}" ] || exit 0
+# Buivo started this client for a build: the person may not be looking at its terminal, and a question here would hold the build.
+[ -z "${BUIVO_STARTED_CLIENT:-}" ] || exit 0
 
 session_id=$(head -c 65536 | sed -n 's/.*"session_id" *: *"\([A-Za-z0-9_.:-]*\)".*/\1/p' | head -n 1)
 [ -n "$session_id" ] || exit 0

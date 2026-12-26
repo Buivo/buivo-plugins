@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.13 (2026-12-25)
+
+- **Claude Code and Codex:** a client Buivo opens for a build no longer asks whether to open the session in the Workroom. The question waited in a terminal nobody was looking at, and the build waited with it. A client you open yourself asks as before.
+
 ## 0.7.12 (2026-12-23)
 
 - **All three:** the draw skill names the place of a key for a component as it is called now: Account, Component API keys (it was Keys for components).
