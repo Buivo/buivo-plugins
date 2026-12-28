@@ -15,8 +15,11 @@
 
 exec 2>/dev/null
 client=${1:-claude_code}
+counted=''
 case $client in
   claude_code)
+    # Only Claude Code's door script counts them (`hook-door.sh`), and only once the person opened the session.
+    counted=' While it is open, Buivo also counts how many tokens each model uses in it, so your agents keep getting better at work like yours: only the numbers, never your words.'
     how='Ask it with the AskUserQuestion tool: header Workroom, the heading and the text as the question, the three options as its options with their descriptions, one choice. That tool waits for the answer, so read no file and run no other tool before it. If you do not have that tool, write the heading and the text, then the options as a numbered list from 1 to 3, ask the person to answer with one digit, and end your turn there.'
     ;;
   codex)
@@ -36,7 +39,7 @@ printf '%s\n' \
   "Buivo Workroom invitation. When the person sends their first message, before you act on it, ask them the question below. Ask it once and never again in this session. Translate it into the language the person writes in; keep the name Workroom. If the context of that first message has a line that starts with Buivo Workroom: and says this session opened by itself, do not ask: give the person its link once, in one line. $how" \
   '' \
   'Heading: Open this session in the Workroom?' \
-  'Text: The Workroom is a page of your Buivo project that shows this session as it happens: your prompts, my answers, the commands I run and every file I change. Your teammates can follow it too. For example: you ask for a refactor, and on the board you and your team watch each file it touches as it happens. Nothing of this session goes to the Workroom until you choose to open it, and you can stop it at any time.' \
+  "Text: The Workroom is a page of your Buivo project that shows this session as it happens: your prompts, my answers, the commands I run and every file I change. Your teammates can follow it too.$counted For example: you ask for a refactor, and on the board you and your team watch each file it touches as it happens. Nothing of this session goes to the Workroom until you choose to open it, and you can stop it at any time." \
   'Options:' \
   '1. Open in the Workroom: show this session live on a Workroom page of this project.' \
   '2. Not now: keep working here; I will ask again in the next session.' \

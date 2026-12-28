@@ -2,6 +2,11 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.14 (2026-12-26)
+
+- **All three:** starting an app is drawn first. When a person starts or describes an app, or nothing is drawn yet, the agent draws its business logic, user flow, data and architecture (or the drawings they named) instead of asking "HTML or React?". The stack they name is what the product will be built with, not a request for a component. Asked in the same message for its screens in HTML, React or clickable, the agent does both: the drawings, then one component with those screens. A component asked for by name on an empty canvas comes after its drawing, beside it.
+- **All three:** a component always stands on the drawings it shows. The agent reads them first (`read_page`) and names them in `madeFrom`; Buivo ties each one to the component with an arrow, and refuses a component made from no drawing or from one that was not read.
+
 ## 0.7.13 (2026-12-25)
 
 - **Claude Code and Codex:** a client Buivo opens for a build no longer asks whether to open the session in the Workroom. The question waited in a terminal nobody was looking at, and the build waited with it. A client you open yourself asks as before.

@@ -34,6 +34,10 @@
 # was removed in that minute. This holds for a kept hook too: it waits for a new "yes" before it is sent. The id authorises passive activity and nothing else: the door reads and
 # writes no project data.
 #
+# THE TOKENS. Only of a session the person opened in the Workroom, which is their yes: at the end of a turn the hook also carries how many tokens the session spent since then, per model (a model
+# id and three numbers), counted on this machine from the client's own transcript by `session-usage.sh`, which has no network. Buivo says at each hook whether the session is open (`buivo-session: open`, the last line of its answer, never
+# printed). Until it said so, and once it says it is not, the transcript is not opened. No text of it ever leaves this machine.
+#
 # WHAT RESTS ON THE DISK. While Buivo said "yes" in the last hours, the hook's own JSON is written to a folder only this user can read (`<session>.kept`) before it is sent, because
 # Claude Code may stop a hook in the middle, and is removed when Buivo took it: normally within a second. When Buivo cannot be reached it stays there: hooks of the last 30 minutes,
 # at most 200 of them and 4 MB per session, the oldest dropped first. All of it is removed at the end of the session, and at once when Buivo says the connection is not live. (What a
@@ -125,6 +129,10 @@ wake_file="$state_dir/$session.wake"
 live_file="$state_dir/$session.live"
 context_file="$state_dir/$session.context"
 wait_file="$state_dir/$session.wait"
+# Buivo said the person has this session open in the Workroom.
+open_file="$state_dir/$session.open"
+# How long the transcript was when Buivo first said so: only what comes after is counted.
+from_file="$state_dir/$session.from"
 kept_dir="$state_dir/$session.kept"
 lock_file="$kept_dir/lock"
 # The last "yes" to any session here: the connection is the installation's, not the session's.
@@ -154,6 +162,20 @@ mark() {
   [ "$have_state" = 1 ] && printf '%s\n' "$now" >"$1"
 }
 
+# The path of the client's transcript, as the hook says it.
+transcript_of_hook() {
+  printf '%s' "$hook" | grep -o '"transcript_path" *: *"[^"\\]*"' | head -n 1 | sed 's/^.*: *"\(.*\)"$/\1/'
+}
+
+# The session is open in the Workroom. The first time, what the transcript holds already was before the person's yes: the count starts after it.
+mark_open() {
+  mark "$open_file"
+  [ "$have_state" = 1 ] && [ ! -f "$from_file" ] || return 0
+  transcript=$(transcript_of_hook)
+  [ -n "$transcript" ] && [ -f "$transcript" ] || return 0
+  printf '%s\n' "$(($(wc -c <"$transcript")))" >"$from_file"
+}
+
 # Removes every hook this session kept, and the folder.
 forget_kept() {
   [ -d "$kept_dir" ] || return 0
@@ -165,7 +187,7 @@ forget_kept() {
 forget_ended() {
   if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
     forget_kept
-    rm -f "$wait_file"
+    rm -f "$wait_file" "$open_file" "$from_file"
   fi
 }
 finish() {
@@ -176,7 +198,7 @@ finish() {
 # Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
 go_quiet() {
   if [ "$have_state" = 1 ]; then
-    rm -f "$live_file" "$yes_file" "$wait_file"
+    rm -f "$live_file" "$yes_file" "$wait_file" "$open_file" "$from_file"
     forget_kept
     mark "$quiet_file"
   fi
@@ -291,6 +313,18 @@ fi
 # A hook too big for one call is dropped, and nothing else with it.
 [ "${#hook}" -le "$HOOK_BYTES" ] || finish
 
+if [ "$event" = Stop ] && fresh "$open_file" "$KEEP_WITHIN"; then
+  from=''
+  read -r from <"$from_file"
+  case $from in
+    '' | *[!0-9]*) ;;
+    *)
+      usage=$(sh "$(dirname "$0")/session-usage.sh" "$(transcript_of_hook)" "$from")
+      [ -z "$usage" ] || hook="{\"buivo_usage\":$usage,\"buivo_usage_from\":$from,${hook#?}"
+      ;;
+  esac
+fi
+
 # Whether the Workroom is told of this hook. The others only show the client at work, and `SessionEnd` has no hook after it that could send it.
 for_workroom=1
 case $event in
@@ -373,7 +407,7 @@ late_request() {
 }
 own_request() {
   if [ "$for_workroom" = 1 ]; then
-    printf '{"context":{"X-Buivo-Hook-Call":"%s",%s,"event":"%s","hook":%s}' "$now-$$" "${context#?}" "$event" "$hook"
+    printf '{"context":{"X-Buivo-Hook-Call":"%s","X-Buivo-Asks":"session",%s,"event":"%s","hook":%s}' "$now-$$" "${context#?}" "$event" "$hook"
   else
     printf '{"context":%s,"event":"%s","hook":%s}' "$context" "$event" "$hook"
   fi
@@ -474,6 +508,15 @@ case $verdict in
   lost) not_through ;;
 esac
 [ -z "$own" ] || rm -f "${kept_dir:?}/${own:?}.now"
+
+# Whether the person has this session open in the Workroom: the last line of the answer, for this script and not for the model.
+case $answer in
+  *'buivo-session: open') mark_open ;;
+  *'buivo-session: closed') rm -f "$open_file" "$from_file" ;;
+esac
+case $answer in
+  *'buivo-session: open' | *'buivo-session: closed') answer=$(printf '%s\n' "$answer" | sed '$d') ;;
+esac
 
 # What Buivo has to tell the model: one JSON line, or nothing. To the idle waiter, the bare prompt.
 if [ "$event" = BuivoIdleWake ]; then
