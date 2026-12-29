@@ -49,6 +49,7 @@ When what you have for the team is words, not a question (an answer to what a pe
 
 - Choose before you act: say it as an answer when a person asked you something, a question when you need their word, a proposal when you want to change something, a drawing when a picture says it better than words.
 - Write lines the page can link: the exact words drawn on the page, one part of the drawing per line, no ids and no coordinates in the text.
+- Open with one plain sentence, the result; a short answer stops there. More goes under it as a `- ` list, one thing a line, its name in **bold**; what needs the person last. Never a paragraph joined with semicolons or arrows.
 - Pass elementIds: the elements the words are about, from the canvas tools, so the page marks and links them. The card marks at most 6 parts and tours at most 3: name the 3 most important first.
 - A proposal says what is proposed and that it waits for the person. Never say it is done, kept or part of the design: a person decides.
 - Never wait for a reply. Go on with the work and read the reply with get_answer between pieces of work; an open card is not an answer.

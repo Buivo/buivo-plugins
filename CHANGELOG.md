@@ -2,6 +2,13 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.15 (2026-12-28)
+
+- **All three:** the drawings of one request are one story. The agent puts them in the order they are read and joins them with a few arrows that say how; a drawing that has nothing to do with the others stands apart, and the agent says so. What a good drawing is, with what passes and what fails, is the topic `standard` of `canvas_draw_guide`.
+- **All three:** the screens of an app asked for in HTML, React or clickable are one component for each screen, beside the drawing of it, instead of one component with all of them.
+- **All three:** an arrow finds a way round what stands between its ends, and the points of a line, a shape or an arrow can be edited (`via`, `movePoints`, `points`). A drawing is checked for arrows that go through something.
+- **All three:** an explanation waits for the person. It is a card under the agent's name that goes to each part and waits for Next, as Bui's does.
+
 ## 0.7.14 (2026-12-26)
 
 - **All three:** starting an app is drawn first. When a person starts or describes an app, or nothing is drawn yet, the agent draws its business logic, user flow, data and architecture (or the drawings they named) instead of asking "HTML or React?". The stack they name is what the product will be built with, not a request for a component. Asked in the same message for its screens in HTML, React or clickable, the agent does both: the drawings, then one component with those screens. A component asked for by name on an empty canvas comes after its drawing, beside it.
