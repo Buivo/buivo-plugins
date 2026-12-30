@@ -71,6 +71,12 @@ esac
 here=$(cd "$(dirname "$0")" && pwd)
 [ -f "$here/hook-door.sh" ] || exit 0
 
+# The conversation is open in another terminal, whose waiter this one would replace: the order is for that one.
+if [ -f "$here/open-elsewhere.sh" ]; then
+  . "$here/open-elsewhere.sh"
+  open_elsewhere && exit 0
+fi
+
 starting=0
 case $hook in
   *'"hook_event_name":"SessionStart"'* | *'"hook_event_name": "SessionStart"'*) starting=1 ;;

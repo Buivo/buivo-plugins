@@ -1,6 +1,6 @@
 ---
 name: buivo-stages
-description: How Buivo recommends doing each of the nine stages of a build (objectives, context, plan, dispatch, execute, check, fix, tune, observe), what each must leave, and how to tell Buivo your own loop with report_loop and each stage of it with report_stage. Use when this client builds a Buivo project, when an order's `reporting` asks you to report, or when you want the Build panel to show what your own harness does.
+description: How Buivo recommends doing each of the nine stages of a build (goals, context, plan, dispatch, execute, check, fix, tune, observe), what each must leave, and how to tell Buivo your own loop with report_loop and each stage of it with report_stage. Use when this client builds a Buivo project, when an order's `reporting` asks you to report, or when you want the Build panel to show what your own harness does.
 ---
 
 **In Codex.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: `codex mcp login buivo` in a terminal. Do not work around it.
@@ -13,7 +13,7 @@ Your session id is the environment variable `CODEX_SESSION_ID` (run `echo "$CODE
 
 # Build stages
 
-A recommendation, never a rule. In a `build` order it is YOUR harness: you plan, code, test and repair, and Buivo only verifies (flow in `work-order`). In objectives, plan, execute and fix orders Buivo's rules hold and its CHECK writes the objective tests. Buivo builds a project in nine stages, in this order of the loop: objectives, context, plan, dispatch, execute, check, fix, tune, observe. Use your own way whenever you have one: Buivo verifies the result either way and never trusts a report of yours as a verdict.
+A recommendation, never a rule. In a `build` order it is YOUR harness: you plan, code, test and repair, and Buivo only verifies (flow in `work-order`). In goals, plan, execute and fix orders Buivo's rules hold and its CHECK writes the goal tests. Buivo builds a project in nine stages, in this order of the loop: goals, context, plan, dispatch, execute, check, fix, tune, observe. Use your own way whenever you have one: Buivo verifies the result either way and never trusts a report of yours as a verdict.
 
 **Saying your own loop.**
 
@@ -30,17 +30,17 @@ Which project: pass `project` only when a tool answers `project_required`; the a
 
 Each stage below: what it is, what to produce, how Buivo does it, the exact minimum Buivo checks and how to name it.
 
-## objectives
+## goals
 
 What the build must prove: one row per thing the drawing says the app does, each with the evidence it came from.
 Produce: the wording of each row in the project's own words, and the rows the drawing implies but does not state, as proposals.
 How Buivo does it: it reads the drawing and the LENS and drafts each row from its basis.
-Minimum: every row keeps its id and means exactly its basis. In a `build` order you write the test of each row you claim; under Buivo's harness its CHECK writes `tests/objectives`, so you write none there. Never mark a row runnable.
-Name it: `report_stage` objectives, with the features the rows are about.
+Minimum: every row keeps its id and means exactly its basis. In a `build` order you write the test of each row you claim; under Buivo's harness its CHECK writes `tests/goals`, so you write none there. Never mark a row runnable.
+Name it: `report_stage` goals, with the features the rows are about.
 
 ## context
 
-What the project already holds that the objectives need: the drawing, the LENS, the Brain, the code.
+What the project already holds that the goals need: the drawing, the LENS, the Brain, the code.
 Produce: a short list of what you read and what it told you, with every gap named.
 How Buivo does it: reads the cited elements (`canvas_get_node`, `canvas_neighbors`, `canvas_sequence`), the LENS (`lens_section`), the Brain (`brain_find`) and the code (`code_search_text`).
 Minimum: nothing is exact, but never fill in a field, rule or type the drawing does not state: ask with `ask_the_team` and say what you assumed.
@@ -49,7 +49,7 @@ Name it: `report_stage` context, with the pages, elements or files you read as a
 ## plan
 
 The graph of nodes to build: what each node is, which files only it owns, how nodes depend on each other.
-Produce: the rationale first, then the nodes (each with the files it owns, a goal and acceptance criteria), the edges, the conditionals and the shared contracts.
+Produce: the rationale first, then the nodes (each with the files it owns, what to do in it and acceptance criteria), the edges, the conditionals and the shared contracts.
 How Buivo does it: one node per part of a feature, layers of nodes that do not depend on each other, one test file per node.
 Minimum (exact): the delivery fits the order's shape; every node owns a test file of its own; a file is owned by one node; one contract per exported name; component ids only from the order's list; at most the order's node limit.
 Name it: `report_stage` plan, with the nodes as artifacts (kind note), and the features each one serves.
@@ -59,7 +59,8 @@ Name it: `report_stage` plan, with the nodes as artifacts (kind note), and the f
 Who builds which node, and in what order.
 Produce: the assignment of each node to a builder and the layers that can run at once.
 How Buivo does it: a layer of nodes with no dependency between them is built together, each by the builder of the task (the project's, or the one the node was handed to).
-Minimum (exact): two builders never change the same file, and each node is delivered once by its own builder.
+In a `build` order the layers are in `parallel`, when it is there: build the groups of a layer at once with subagents, as `parallel.how` says. When it is not there, start no helpers for the build unless the person asks.
+Minimum (exact): two builders never change the same file, and each node is delivered once by its own builder; a `build` order is handed in once, by you.
 Name it: `report_stage` dispatch only if you split the work among your own agents, with who builds what in `summary`.
 
 ## execute
@@ -72,9 +73,9 @@ Name it: the order you hand in with `submit_work` already shows execute as yours
 
 ## check
 
-Whether what was built does what the objectives say.
+Whether what was built does what the goals say.
 Produce: the project's own checks run before you hand in (its typecheck, build and test commands), with what each said. In a `build` order the tests run through the test program of `work-order` (or `app_runtime` `test` in BuiSandbox), which sends Buivo their report.
-How Buivo does it: in a `build` order it runs nothing of yours: it compares the report of your own run with the code you hand in, and a judge reads the group of tests of each objective. Under Buivo's harness its CHECK runs `tests/objectives`. Nothing you report replaces either.
+How Buivo does it: in a `build` order it runs nothing of yours: it compares the report of your own run with the code you hand in, and a judge reads the group of tests of each goal. Under Buivo's harness its CHECK runs `tests/goals`. Nothing you report replaces either.
 Minimum: never tell Buivo or the person that something passed on Buivo's behalf. State only what you ran and what it printed.
 Name it: `report_stage` check, with each command as an artifact (kind command) and the result in `summary`.
 

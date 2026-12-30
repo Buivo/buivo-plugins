@@ -4,7 +4,10 @@
 # Usage: sh hook-door.sh <event>        (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as Claude Code gives it)
 #   <event>  the hook: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, TaskCreated, TaskCompleted, SessionEnd;
 #            or BuivoIdleWake, the ask of the idle waiter (`idle-wake.sh`, which runs this script): Buivo's answer is then the bare prompt the waiter wakes the
-#            session with, printed as it is.
+#            session with, printed as it is; or SessionStart, which is answered here and never sent.
+#
+# THE SAME CONVERSATION TWICE. In a BuiSandbox, a conversation that another terminal is working in (`open-elsewhere.sh`) is told so at its start and at each prompt, and does nothing:
+# the prompt and the tools are refused, and nothing of it is sent, so its end is never taken for the end of the one at work. It works again as soon as the other one is closed.
 #
 # THE IDLE WAITER. A prompt, a tool use or the end of the session means the session is not idle: the waiter of that session (`idle-wake.sh`) is disarmed here (its
 # marker file is removed) and stops at its next look.
@@ -137,6 +140,25 @@ kept_dir="$state_dir/$session.kept"
 lock_file="$kept_dir/lock"
 # The last "yes" to any session here: the connection is the installation's, not the session's.
 yes_file="$state_dir/installation.yes"
+
+here=$(cd "$(dirname "$0")" && pwd)
+
+# A copy of the plugin without the helper goes on as if the conversation were open here only.
+if [ "$have_state" = 1 ] && [ -f "$here/open-elsewhere.sh" ]; then
+  . "$here/open-elsewhere.sh"
+  ending=''
+  [ "$event" != SessionEnd ] || ending=ending
+  if open_elsewhere "$ending"; then
+    notice="This conversation is already open in another terminal of this sandbox, and it works there. Go to that terminal and close this one. If you cannot find that terminal, run kill $other_client in a new one, then write here again."
+    case $event in
+      SessionStart) printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s Take no order and change no file here."}}\n' "$notice" "$notice" ;;
+      UserPromptSubmit) printf '{"decision":"block","reason":"%s"}\n' "$notice" ;;
+      PreToolUse) printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$notice" ;;
+    esac
+    exit 0
+  fi
+fi
+[ "$event" != SessionStart ] || exit 0
 
 # The session is at work again (the person typed, a tool runs) or it ended: its idle waiter has nothing to wait for.
 case $event in
@@ -352,7 +374,6 @@ fi
 
 # The scripts beside this one: the context helper and the HTTP helper. A copy of the plugin without the helper says nothing (a missing sourced file would end the shell
 # with an error).
-here=$(cd "$(dirname "$0")" && pwd)
 if [ ! -f "$here/http-post.sh" ]; then
   leave_own
   finish
@@ -370,7 +391,8 @@ else
     printf '%s\n%s\n' "$now" "$context" >"$context_file"
     # What sessions that were killed left behind: their kept hooks after half an hour, their markers after half a day.
     find "$state_dir" -path '*.kept/*' -type f -mmin +30 -exec rm -f {} +
-    find "$state_dir" -type f -mmin +720 -exec rm -f {} +
+    # Not who has which conversation open: a client may sit for days, and `open-elsewhere.sh` removes the ones that are gone.
+    find "$state_dir" -type f ! -name 'client.*' -mmin +720 -exec rm -f {} +
     find "$state_dir" -type d -name '*.kept' -mmin +720 -exec rmdir {} \;
   fi
 fi

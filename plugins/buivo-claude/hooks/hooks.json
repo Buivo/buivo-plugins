@@ -41,6 +41,16 @@
             "asyncRewake": true
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" SessionStart",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -56,6 +66,16 @@
       },
       {
         "matcher": "Write|Edit|Read|Glob|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-door.sh\" PreToolUse",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__plugin_buivo_buivo__get_work_order|mcp__buivo__get_work_order|mcp__plugin_buivo_buivo__submit_work|mcp__buivo__submit_work",
         "hooks": [
           {
             "type": "command",

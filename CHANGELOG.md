@@ -2,6 +2,13 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.16 (2026-12-29)
+
+- **All three:** what an app must do is called goals everywhere. The first stage of a build is `goals` (it was `objectives`), its tests are in `tests/goals` (they were in `tests/objectives`), and an order says `purpose` for what the app or a feature is for and `whatToDo` for the work of a node. Your tools take the new names from Buivo by themselves; a delivery that still names the old stage is sent back with the right one, and its order stays open.
+- **Claude Code, Grok Build and Codex:** while a build has no order for the agent yet, the answer says where it is: the step as the Build panel names it, for how long, and what comes next. When Buivo wakes the session by itself (Claude Code, once its waiter was heard), the agent says that in one line and ends its turn instead of asking again or running a timer. Every other session keeps asking, as before.
+- **Claude Code:** in a BuiSandbox, a conversation that is already open in another terminal (`/resume`, `--resume`, `--continue`) says so at once and does nothing there: your message and its tools are refused, it takes no order, and closing it no longer ends the one at work. It works again as soon as the other one is closed.
+- **All three:** a build order says what can be built at the same time. When two or more features do not depend on each other and share no part, the order lists them in layers and says how your agent does it with its own subagents, at most four at once: one helper for each feature, one writer for each file, and the agent that holds the order joins the work, runs the tests once and hands it in once. When nothing can go together the order says nothing, and the agent starts no helpers on its own.
+
 ## 0.7.15 (2026-12-28)
 
 - **All three:** the drawings of one request are one story. The agent puts them in the order they are read and joins them with a few arrows that say how; a drawing that has nothing to do with the others stands apart, and the agent says so. What a good drawing is, with what passes and what fails, is the topic `standard` of `canvas_draw_guide`.
