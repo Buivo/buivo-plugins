@@ -38,9 +38,13 @@
 # writes no project data.
 #
 # ONLY WHAT BUIVO USES. Before a tool runs, and after it in a session the person did not open in the Workroom, Buivo reads the tool's name, the file's path and the folder, for the online
-# bar, and nothing else. So nothing else is sent, and none of it is kept: what a tool was given and what it answered stay on this machine. Buivo says at each hook whether the session is
-# open there; until it said that it is not, the hook goes whole. What the person writes and the end of a turn go whole always: an order or a message may wait for them. (Every
+# bar, and nothing else (a read or a search is told once, when it is done); of a task of the plan, its title; of a prompt in such a session, that there was one. So nothing else is sent, and none of it is kept: what the person wrote, what a
+# tool was given and what it answered stay on this machine. Buivo says at each hook whether the session is open there; until it said that it is not, the hook goes whole. The end of a turn goes
+# whole always: its last words are the answer to a message of the team, or what the person is told of an order that was left open, and only Buivo knows whether one waits. (Every
 # terminal sent every tool's whole output, open or not, and a slow network spent its upload on what Buivo dropped: 2027-01-01.)
+#
+# NO TEXT LONGER THAN BUIVO READS. In a session that is open, a text of a hook (a file, an output) is cut to TEXT_BYTES here: the door reads the first 100,000 characters of each and drops
+# the rest, so the rest is not uploaded.
 #
 # THE TOKENS. Only of a session the person opened in the Workroom, which is their yes: at the end of a turn the hook also carries how many tokens the session spent since then, per model (a model
 # id and three numbers), counted on this machine from the client's own transcript by `session-usage.sh`, which has no network. Buivo says at each hook whether the session is open (`buivo-session: open`, the last line of its answer, never
@@ -86,6 +90,8 @@ CALL_BYTES_LEAST=64000
 # The seconds a call may take (`http-post.sh`).
 CALL_SECONDS=2
 HOOK_BYTES=2000000
+# What one text of a hook is cut to. Twice what the door reads of it (`HOOK_TEXT_MAX`, in characters), because here it is counted in bytes, as JSON writes it.
+TEXT_BYTES=200000
 # The longest wait between two calls while Buivo does not answer, in seconds.
 WAIT_MOST=30
 
@@ -383,14 +389,49 @@ member() {
 beat_only() {
   path=$(member file_path)
   [ -n "$path" ] || path=$(member notebook_path)
-  printf '{"session_id":"%s","hook_event_name":"%s"%s%s,"tool_input":{%s}}' "$session" "$event" "$(member cwd ,)" "$(member tool_name ,)" "$path"
+  printf '{"session_id":"%s","hook_event_name":"%s"%s%s%s,"tool_input":{%s}}' "$session" "$event" "$(member cwd ,)" "$(member tool_name ,)" "$(member task_subject ,)" "$path"
 }
+
+# The hook with every text in it cut to TEXT_BYTES, still JSON. The quotes split it: a part is outside a text or inside one, and a text goes on past a quote that is escaped (an odd
+# number of backslashes before it). A cut never leaves half an escape or half a letter.
+cut_texts() {
+  printf '%s' "$hook" | LC_ALL=C awk -v most="$TEXT_BYTES" '
+    function escapes(part) { return match(part, /\\+$/) ? RLENGTH % 2 : 0 }
+    function whole(part) {
+      sub(/\\u[0-9a-fA-F]?[0-9a-fA-F]?[0-9a-fA-F]?$/, "", part)
+      if (escapes(part)) part = substr(part, 1, length(part) - 1)
+      sub(/[\200-\277]+$/, "", part)
+      sub(/[\300-\377]$/, "", part)
+      return part
+    }
+    BEGIN { RS = "\"" }
+    !inside {
+      printf "%s%s", (NR > 1 ? "\"" : ""), $0
+      inside = 1; taken = 0; full = 0
+      next
+    }
+    {
+      if (!full) {
+        if (taken + length($0) < most) printf "\"%s", $0
+        else { printf "\"%s", whole(substr($0, 1, most - taken)); full = 1 }
+        taken += length($0) + 1
+      }
+      if (!escapes($0)) inside = 0
+    }'
+}
+
+# A read or a search is over in a moment, and the hook after it says the same: the one before it is not sent.
+if [ "$event" = PreToolUse ]; then
+  case $(member tool_name) in
+    *'"Read"' | *'"Glob"' | *'"Grep"') finish ;;
+  esac
+fi
 
 # Whether this hook goes with only that. The call that opens the session in the Workroom is its first event there: it goes whole, and so do the ones after it.
 only_beat=0
 case $event in
-  PreToolUse) only_beat=1 ;;
-  PostToolUse | PostToolUseFailure | SubagentStart | SubagentStop)
+  PreToolUse | TaskCreated | TaskCompleted) only_beat=1 ;;
+  UserPromptSubmit | PostToolUse | PostToolUseFailure | SubagentStart | SubagentStop)
     if fresh "$closed_file" "$KEEP_WITHIN"; then
       case $(member tool_name) in
         *start_workroom_session*) rm -f "$closed_file" ;;
@@ -400,6 +441,10 @@ case $event in
     ;;
 esac
 [ "$only_beat" = 0 ] || hook=$(beat_only)
+if [ "${#hook}" -gt "$TEXT_BYTES" ]; then
+  shorter=$(cut_texts)
+  [ -z "$shorter" ] || hook=$shorter
+fi
 
 # A hook too big for one call is dropped, and nothing else with it.
 [ "${#hook}" -le "$HOOK_BYTES" ] || finish
