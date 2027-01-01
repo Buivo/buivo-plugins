@@ -37,6 +37,11 @@
 # was removed in that minute. This holds for a kept hook too: it waits for a new "yes" before it is sent. The id authorises passive activity and nothing else: the door reads and
 # writes no project data.
 #
+# ONLY WHAT BUIVO USES. Before a tool runs, and after it in a session the person did not open in the Workroom, Buivo reads the tool's name, the file's path and the folder, for the online
+# bar, and nothing else. So nothing else is sent, and none of it is kept: what a tool was given and what it answered stay on this machine. Buivo says at each hook whether the session is
+# open there; until it said that it is not, the hook goes whole. What the person writes and the end of a turn go whole always: an order or a message may wait for them. (Every
+# terminal sent every tool's whole output, open or not, and a slow network spent its upload on what Buivo dropped: 2027-01-01.)
+#
 # THE TOKENS. Only of a session the person opened in the Workroom, which is their yes: at the end of a turn the hook also carries how many tokens the session spent since then, per model (a model
 # id and three numbers), counted on this machine from the client's own transcript by `session-usage.sh`, which has no network. Buivo says at each hook whether the session is open (`buivo-session: open`, the last line of its answer, never
 # printed). Until it said so, and once it says it is not, the transcript is not opened. No text of it ever leaves this machine.
@@ -145,6 +150,8 @@ wait_file="$state_dir/$session.wait"
 size_file="$state_dir/$session.size"
 # Buivo said the person has this session open in the Workroom.
 open_file="$state_dir/$session.open"
+# Buivo said this session is not open in the Workroom.
+closed_file="$state_dir/$session.closed"
 # How long the transcript was when Buivo first said so: only what comes after is counted.
 from_file="$state_dir/$session.from"
 kept_dir="$state_dir/$session.kept"
@@ -202,6 +209,7 @@ transcript_of_hook() {
 
 # The session is open in the Workroom. The first time, what the transcript holds already was before the person's yes: the count starts after it.
 mark_open() {
+  rm -f "$closed_file"
   mark "$open_file"
   [ "$have_state" = 1 ] && [ ! -f "$from_file" ] || return 0
   transcript=$(transcript_of_hook)
@@ -220,7 +228,7 @@ forget_kept() {
 forget_ended() {
   if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
     forget_kept
-    rm -f "$wait_file" "$size_file" "$open_file" "$from_file"
+    rm -f "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file"
   fi
 }
 finish() {
@@ -231,7 +239,7 @@ finish() {
 # Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
 go_quiet() {
   if [ "$have_state" = 1 ]; then
-    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$from_file"
+    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file"
     forget_kept
     mark "$quiet_file"
   fi
@@ -364,6 +372,35 @@ if fresh "$quiet_file" 120; then
   finish
 fi
 
+# The first member named `$1` of the hook that is a text, as it is written in it (`"cwd":"/home/ana"`), after `$2`; nothing when there is none. A name inside a text has its quotes escaped,
+# so what a file or an output holds is never taken for a member.
+member() {
+  found=$(printf '%s' "$hook" | grep -oE "\"$1\" *: *\"([^\"\\\\]|\\\\.)*\"" | head -n 1)
+  [ -z "$found" ] || printf '%s%s' "$2" "$found"
+}
+
+# The hook with only what the online bar shows.
+beat_only() {
+  path=$(member file_path)
+  [ -n "$path" ] || path=$(member notebook_path)
+  printf '{"session_id":"%s","hook_event_name":"%s"%s%s,"tool_input":{%s}}' "$session" "$event" "$(member cwd ,)" "$(member tool_name ,)" "$path"
+}
+
+# Whether this hook goes with only that. The call that opens the session in the Workroom is its first event there: it goes whole, and so do the ones after it.
+only_beat=0
+case $event in
+  PreToolUse) only_beat=1 ;;
+  PostToolUse | PostToolUseFailure | SubagentStart | SubagentStop)
+    if fresh "$closed_file" "$KEEP_WITHIN"; then
+      case $(member tool_name) in
+        *start_workroom_session*) rm -f "$closed_file" ;;
+        *) only_beat=1 ;;
+      esac
+    fi
+    ;;
+esac
+[ "$only_beat" = 0 ] || hook=$(beat_only)
+
 # A hook too big for one call is dropped, and nothing else with it.
 [ "${#hook}" -le "$HOOK_BYTES" ] || finish
 
@@ -384,7 +421,7 @@ for_workroom=1
 case $event in
   PreToolUse | TaskCreated | TaskCompleted | BuivoIdleWake | SessionEnd) for_workroom=0 ;;
 esac
-[ "$for_workroom" = 1 ] && fresh "$yes_file" "$KEEP_WITHIN" && keep_own
+[ "$for_workroom" = 1 ] && [ "$only_beat" = 0 ] && fresh "$yes_file" "$KEEP_WITHIN" && keep_own
 
 # Buivo did not answer some seconds ago: no call yet. The end of a turn and the end of the session call anyway: nothing may follow them.
 waiting_seconds=0
@@ -575,7 +612,10 @@ esac
 # Whether the person has this session open in the Workroom: the last line of the answer, for this script and not for the model.
 case $answer in
   *'buivo-session: open') mark_open ;;
-  *'buivo-session: closed') rm -f "$open_file" "$from_file" ;;
+  *'buivo-session: closed')
+    rm -f "$open_file" "$from_file"
+    mark "$closed_file"
+    ;;
 esac
 case $answer in
   *'buivo-session: open' | *'buivo-session: closed') answer=$(printf '%s\n' "$answer" | sed '$d') ;;

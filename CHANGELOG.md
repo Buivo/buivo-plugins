@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.18 (2027-01-01)
+
+- **Claude Code:** a session you did not open in the Workroom no longer sends what its tools were given and what they answered. Buivo only used the tool's name and the file's path there and dropped the rest, but every terminal uploaded all of it, and kept it to send again when the network was slow. Now only the name, the path and the folder go. From the moment you open the session in the Workroom, its tools show there whole, as before.
+
 ## 0.7.17 (2027-01-01)
 
 - **Claude Code:** on a slow network, what a session kept to send later now gets through. The hooks that wait go in one call of up to 1.5 MB with two seconds to arrive; when they did not, the same call was made again and again for half an hour, each one could hold Claude up for two seconds, and the session stood still in the Workroom. Now a call that runs out of time is followed by one of half the size, and a single hook too big to ever arrive is dropped alone.
