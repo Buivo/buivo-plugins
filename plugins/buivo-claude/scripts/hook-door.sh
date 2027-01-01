@@ -46,6 +46,9 @@
 # NO TEXT LONGER THAN BUIVO READS. In a session that is open, a text of a hook (a file, an output) is cut to TEXT_BYTES here: the door reads the first 100,000 characters of each and drops
 # the rest, so the rest is not uploaded.
 #
+# WHAT CLAUDE SAYS BETWEEN ITS TOOLS, and the permission it asks for. Only of a session that is open in the Workroom: `said.sh` keeps the texts on this machine while they are shown,
+# and the next hook carries them; a `PermissionRequest` of any other session ends here.
+#
 # THE TOKENS. Only of a session the person opened in the Workroom, which is their yes: at the end of a turn the hook also carries how many tokens the session spent since then, per model (a model
 # id and three numbers), counted on this machine from the client's own transcript by `session-usage.sh`, which has no network. Buivo says at each hook whether the session is open (`buivo-session: open`, the last line of its answer, never
 # printed). Until it said so, and once it says it is not, the transcript is not opened. No text of it ever leaves this machine.
@@ -158,6 +161,8 @@ size_file="$state_dir/$session.size"
 open_file="$state_dir/$session.open"
 # Buivo said this session is not open in the Workroom.
 closed_file="$state_dir/$session.closed"
+# What Claude said since the last hook (`said.sh`).
+said_file="$state_dir/$session.said"
 # How long the transcript was when Buivo first said so: only what comes after is counted.
 from_file="$state_dir/$session.from"
 kept_dir="$state_dir/$session.kept"
@@ -234,7 +239,7 @@ forget_kept() {
 forget_ended() {
   if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
     forget_kept
-    rm -f "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file"
+    rm -f "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file"
   fi
 }
 finish() {
@@ -245,7 +250,7 @@ finish() {
 # Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
 go_quiet() {
   if [ "$have_state" = 1 ]; then
-    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file"
+    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file"
     forget_kept
     mark "$quiet_file"
   fi
@@ -427,6 +432,11 @@ if [ "$event" = PreToolUse ]; then
   esac
 fi
 
+# What Claude asks permission for shows in the Workroom and nowhere else.
+if [ "$event" = PermissionRequest ] && ! fresh "$open_file" "$KEEP_WITHIN"; then
+  finish
+fi
+
 # Whether this hook goes with only that. The call that opens the session in the Workroom is its first event there: it goes whole, and so do the ones after it.
 only_beat=0
 case $event in
@@ -441,6 +451,15 @@ case $event in
     ;;
 esac
 [ "$only_beat" = 0 ] || hook=$(beat_only)
+# Under Buivo Desktop the texts go to its helper (`workroom-event.sh`).
+case $event in
+  UserPromptSubmit | PostToolUse | PostToolUseFailure | PermissionRequest | Stop)
+    if [ "$only_beat" = 0 ] && [ -f "$said_file" ] && [ ! -S "${BUIVO_WORKROOM_SOCKET:-}" ] && [ -f "$here/said.sh" ]; then
+      with_said=$(printf '%s' "$hook" | sh "$here/said.sh" take "$event")
+      [ -z "$with_said" ] || hook=$with_said
+    fi
+    ;;
+esac
 if [ "${#hook}" -gt "$TEXT_BYTES" ]; then
   shorter=$(cut_texts)
   [ -z "$shorter" ] || hook=$shorter
@@ -658,7 +677,7 @@ esac
 case $answer in
   *'buivo-session: open') mark_open ;;
   *'buivo-session: closed')
-    rm -f "$open_file" "$from_file"
+    rm -f "$open_file" "$from_file" "$said_file"
     mark "$closed_file"
     ;;
 esac

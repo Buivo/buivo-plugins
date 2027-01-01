@@ -2,7 +2,7 @@
 # Forwards what the client does to the Buivo helper running on this computer, so the session shows up live on its Workroom canvas.
 #
 # Usage: sh workroom-event.sh <event> [client] [json]
-#   <event>  the hook event (UserPromptSubmit, PostToolUse, Stop, SubagentStart, SubagentStop, Notification, SessionStart, SessionEnd), or
+#   <event>  the hook event (UserPromptSubmit, PostToolUse, PermissionRequest, Stop, SubagentStart, SubagentStop, Notification, SessionStart, SessionEnd), or
 #            `notify` for the program Codex runs when a turn ends
 #   [client] `claude_code` (default) or `codex`
 #   [json]   the event as an argument, for a client that gives it that way (Codex `notify` appends it); with no third argument the event is read
@@ -36,8 +36,15 @@ forward() {
   fi
 }
 
+# What Claude said since the last event goes with this one (`said.sh`; the Codex plugin has no such file).
+said="$(dirname "$0")/said.sh"
 if [ "$#" -ge 3 ]; then
   printf '%s' "$3" | forward
+elif [ -f "$said" ]; then
+  case $event in
+    UserPromptSubmit | PostToolUse | PostToolUseFailure | PermissionRequest | Stop) sh "$said" take "$event" | forward ;;
+    *) forward ;;
+  esac
 else
   forward
 fi
