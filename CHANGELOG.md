@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.21 (2027-01-01)
+
+- **Claude Code and Codex:** when you open a session in the Workroom from a folder whose repository is in none of your projects, or in several, you are asked which project it goes to, and then whether to remember it for the folder. Only a folder with no repository was asked before; the others were told that the session could not open. When the repository is of exactly one project, the session opens there and your agent says which project it is and why.
+
 ## 0.7.20 (2027-01-01)
 
 - **Claude Code:** in a session you did not open in the Workroom, what you write to Claude no longer goes to Buivo once Buivo said the session is not open there: only that there was a prompt. The last answer of a turn still goes, because it may be the answer to a message of your team.
