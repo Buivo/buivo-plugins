@@ -5,12 +5,10 @@
 #
 # It prints plain text, which the client adds to the session's context: the invitation in English (the client translates it into the person's
 # language), how to ask it (Claude Code: its AskUserQuestion tool; a client with no question tool: a numbered list answered with one digit) and
-# what to do with each answer. It prints only when the folder has neither `.buivo/project` (tied to a Buivo project: there the session opens in
-# the Workroom by itself, at the first hook call that reaches Buivo) nor `.buivo/declined` (the person chose "Not in this project" before), and
-# when the session is not already in a Workroom (the helper that Buivo Desktop starts puts its socket in BUIVO_WORKROOM_SOCKET and opens the
-# session itself, so asking again would make a second page). A folder that is tied to a project only by its repository is known to Buivo, not
-# here: the text tells the client not to ask when the answer of the first prompt's hook says the session opened by itself. Otherwise it prints
-# nothing. It takes the session id from the hook JSON, so the client can hand it to `start_workroom_session` as `clientSessionId`: the same id
+# what to do with each answer. No session opens by itself, whatever folder it runs in, so it prints in a folder tied to a Buivo project
+# (`.buivo/project`) too: there the project is known, and the question is only whether to open this session. It prints nothing when the folder has
+# `.buivo/declined` (the person chose "Not in this project" before), nor when the session is already in a Workroom (the helper that Buivo Desktop
+# starts puts its socket in BUIVO_WORKROOM_SOCKET and opens the session itself, so asking again would make a second page). It takes the session id from the hook JSON, so the client can hand it to `start_workroom_session` as `clientSessionId`: the same id
 # the hooks send, which is how Buivo ties the events to the session. It reads nothing else, uses no network and always exits 0.
 
 exec 2>/dev/null
@@ -27,7 +25,7 @@ case $client in
     ;;
   *) exit 0 ;;
 esac
-[ ! -e .buivo/project ] && [ ! -e .buivo/declined ] || exit 0
+[ ! -e .buivo/declined ] || exit 0
 [ ! -S "${BUIVO_WORKROOM_SOCKET:-}" ] || exit 0
 # Buivo started this client for a build: the person may not be looking at its terminal, and a question here would hold the build.
 [ -z "${BUIVO_STARTED_CLIENT:-}" ] || exit 0
@@ -36,7 +34,7 @@ session_id=$(head -c 65536 | sed -n 's/.*"session_id" *: *"\([A-Za-z0-9_.:-]*\)"
 [ -n "$session_id" ] || exit 0
 
 printf '%s\n' \
-  "Buivo Workroom invitation. When the person sends their first message, before you act on it, ask them the question below. Ask it once and never again in this session. Translate it into the language the person writes in; keep the name Workroom. If the context of that first message has a line that starts with Buivo Workroom: and says this session opened by itself, do not ask: give the person its link once, in one line. $how" \
+  "Buivo Workroom invitation. When the person sends their first message, before you act on it, ask them the question below. Ask it once and never again in this session. Translate it into the language the person writes in; keep the name Workroom. $how" \
   '' \
   'Heading: Open this session in the Workroom?' \
   "Text: The Workroom is a page of your Buivo project that shows this session as it happens: your prompts, my answers, the commands I run and every file I change. Your teammates can follow it too.$counted For example: you ask for a refactor, and on the board you and your team watch each file it touches as it happens. Nothing of this session goes to the Workroom until you choose to open it, and you can stop it at any time." \
@@ -46,7 +44,7 @@ printf '%s\n' \
   '3. Not in this project: never ask again in this folder.' \
   '' \
   "After the answer, carry out the person's first message right away, as if they had just sent it. An answer that is none of the three options (another digit, or their own words) counts as Not now, and their words are their request." \
-  "- Open in the Workroom: call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id (optional: name, pageId, private), open the url it returns in the browser (open on macOS, xdg-open on Linux) and give the person the url. When its answer has a nextStep (the project has no repository yet), tell the person that sentence. When the tool answers project_required, this folder is tied to no project: do not pick one and do not create one. Ask the person which project this session goes to, with the same kind of question as above: the three projects of its list that best match this folder (its name or its git remote) as options, plus Another project, which shows the rest with list_projects; say that the people of that project can follow the session. Then call it again with that project. When the tool refuses (for example, the plan has no agents), tell the person why in one sentence. Then say in one line that the session shows live on that page from now on, and that seeing its terminal on the board and taking instructions typed on the board come when Buivo Desktop starts the client (its Start task). When you had to ask which project, ask one more question right after, once: Remember this project for this folder? Its options are Only this session (the default) and Remember for this folder. Write the file .buivo/project (the project id on one line; make the folder .buivo first if it is missing) only when they choose Remember for this folder, and tell them that every session started from this folder will then show in that project to its team. Never write .buivo/project otherwise." \
+  "- Open in the Workroom: call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id (optional: name, pageId, private), open the url it returns in the browser (open on macOS, xdg-open on Linux) and give the person the url. When its answer has a nextStep (the project has no repository yet), tell the person that sentence. When the tool answers project_required, this folder is tied to no project: do not pick one and do not create one. Ask the person which project this session goes to, with the same kind of question as above: the three projects of its list that best match this folder (its name or its git remote) as options, plus Another project, which shows the rest with list_projects; say that the people of that project can follow the session. Then call it again with that project. When the tool refuses (for example, the plan has no agents), tell the person why in one sentence. Then say in one line that the session shows live on that page from now on, and that seeing its terminal on the board and taking instructions typed on the board come when Buivo Desktop starts the client (its Start task). When you had to ask which project, ask one more question right after, once: Remember this project for this folder? Its options are Only this session (the default) and Remember for this folder. Write the file .buivo/project (the project id on one line; make the folder .buivo first if it is missing) only when they choose Remember for this folder, and tell them that the next sessions of this folder will not ask which project again, and that each one still asks before it opens. Never write .buivo/project otherwise." \
   '- Not now: say nothing more about it.' \
   '- Not in this project: create the file .buivo/declined (an empty file; make the folder .buivo first if it is missing) and say nothing more about it.' \
   'Publish artifacts (HTML or React) as live components on the canvas with canvas_draw action component, instead of leaving them only in the chat. Never write a secret.'

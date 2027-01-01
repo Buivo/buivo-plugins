@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.19 (2027-01-01)
+
+- **Claude Code and Codex:** the question "Open this session in the Workroom?" is asked in a folder tied to a project (`.buivo/project`) too. It was left out there because such a session once opened by itself; no session does any more, so in those folders you were never asked and nothing showed. Your yes still opens that one session, and "Not in this project" still stops the question in the folder.
+
 ## 0.7.18 (2027-01-01)
 
 - **Claude Code:** a session you did not open in the Workroom no longer sends what its tools were given and what they answered. Buivo only used the tool's name and the file's path there and dropped the rest, but every terminal uploaded all of it, and kept it to send again when the network was slow. Now only the name, the path and the folder go. From the moment you open the session in the Workroom, its tools show there whole, as before.

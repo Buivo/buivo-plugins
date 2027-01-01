@@ -32,7 +32,7 @@
 # and, beside either, how the session stands with the Buivo Workroom (`workroom-hook.ts` of the contract):
 #   "X-Buivo-Workroom":"helper"              Claude Code runs under Buivo's helper: BUIVO_WORKROOM_SOCKET, in the environment Claude Code gives this
 #                                            script, names a socket. The helper feeds the Workroom, so the plugin's own hook calls record nothing there
-#   "X-Buivo-Workroom":"declined"            <dir>/.buivo/declined is there: the person chose "Not in this project", so no session opens by itself here
+#   "X-Buivo-Workroom":"declined"            <dir>/.buivo/declined is there: the person chose "Not in this project", so the invitation is not shown here
 #
 #
 # and, when it can be made and kept, the id of this installation:
