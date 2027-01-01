@@ -2,6 +2,10 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.17 (2027-01-01)
+
+- **Claude Code:** on a slow network, what a session kept to send later now gets through. The hooks that wait go in one call of up to 1.5 MB with two seconds to arrive; when they did not, the same call was made again and again for half an hour, each one could hold Claude up for two seconds, and the session stood still in the Workroom. Now a call that runs out of time is followed by one of half the size, and a single hook too big to ever arrive is dropped alone.
+
 ## 0.7.16 (2026-12-29)
 
 - **All three:** what an app must do is called goals everywhere. The first stage of a build is `goals` (it was `objectives`), its tests are in `tests/goals` (they were in `tests/objectives`), and an order says `purpose` for what the app or a feature is for and `whatToDo` for the work of a node. Your tools take the new names from Buivo by themselves; a delivery that still names the old stage is sent back with the right one, and its order stays open.

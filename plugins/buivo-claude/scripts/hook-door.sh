@@ -47,6 +47,11 @@
 # killed session left is removed by the next session that runs.) A hook that only shows the client at work (PreToolUse, the tasks, the waiter's ask) is never kept: late, it says
 # nothing. In a BuiSandbox the folder is under /tmp, never in the workspace, which is committed and snapshotted.
 #
+# A CALL THAT WAS TOO BIG FOR THE NETWORK. A call waits 2 seconds, its upload included. When one that carries kept hooks runs out of them, the next one of the session carries half
+# the bytes, down to 64 KB, so what is kept gets through on a slow network too. A hook that alone is over the halved size and still runs out of time is dropped, and nothing else
+# with it. (The same megabyte was sent again every 30 seconds for half an hour, each time for nothing, and every hook after it waited behind it: 2026-12-31.) Only a call that
+# ran out of time says this: a busy or broken Buivo that answers, or a network that refuses at once, changes no size.
+#
 # ONCE. A hook that is sent again may have arrived the first time (Buivo took it and its answer was late), so each one has an id made here and Buivo takes an id once. It also says how
 # many seconds ago it happened, so a late event has its own time in the Workroom. Two hooks may run at the same time: each writes its own file, and one at a time sends what is kept.
 #
@@ -71,6 +76,10 @@ KEPT_BYTES=4000000
 # One call: its kept hooks at most, their bytes at most (Buivo reads no body past 2.1 MB), and the bytes of one hook at most (a bigger one is dropped, alone).
 CALL_HOOKS=20
 CALL_BYTES=1500000
+# What the bytes of a call are never halved below.
+CALL_BYTES_LEAST=64000
+# The seconds a call may take (`http-post.sh`).
+CALL_SECONDS=2
 HOOK_BYTES=2000000
 # The longest wait between two calls while Buivo does not answer, in seconds.
 WAIT_MOST=30
@@ -132,6 +141,8 @@ wake_file="$state_dir/$session.wake"
 live_file="$state_dir/$session.live"
 context_file="$state_dir/$session.context"
 wait_file="$state_dir/$session.wait"
+# How many bytes a call of this session carries, once one ran out of time.
+size_file="$state_dir/$session.size"
 # Buivo said the person has this session open in the Workroom.
 open_file="$state_dir/$session.open"
 # How long the transcript was when Buivo first said so: only what comes after is counted.
@@ -209,7 +220,7 @@ forget_kept() {
 forget_ended() {
   if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
     forget_kept
-    rm -f "$wait_file" "$open_file" "$from_file"
+    rm -f "$wait_file" "$size_file" "$open_file" "$from_file"
   fi
 }
 finish() {
@@ -220,7 +231,7 @@ finish() {
 # Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
 go_quiet() {
   if [ "$have_state" = 1 ]; then
-    rm -f "$live_file" "$yes_file" "$wait_file" "$open_file" "$from_file"
+    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$from_file"
     forget_kept
     mark "$quiet_file"
   fi
@@ -287,12 +298,33 @@ leave_own() {
   done
 }
 
-# Sets `batch` to the names of the kept hooks the next call takes, oldest first, and removes the ones that are too old. Returns 1 when there is none.
+# Sets `call_bytes` to the bytes of kept hooks one call of this session carries.
+read_size() {
+  call_bytes=$CALL_BYTES
+  [ -f "$size_file" ] || return 0
+  read -r call_bytes <"$size_file"
+  case $call_bytes in
+    '' | *[!0-9]*) call_bytes=$CALL_BYTES ;;
+  esac
+}
+
+# The call that carried `batch` ran out of time: the next one carries half. One hook that is alone and over the size already halved will not get through: it is dropped.
+carry_less() {
+  if [ "$batch_hooks" = 1 ] && [ "$batch_bytes" -gt "$call_bytes" ]; then
+    rm -f "${kept_dir:?}/${batch# }"
+  fi
+  call_bytes=$((call_bytes / 2))
+  [ "$call_bytes" -ge "$CALL_BYTES_LEAST" ] || call_bytes=$CALL_BYTES_LEAST
+  printf '%s\n' "$call_bytes" >"$size_file"
+}
+
+# Sets `batch` to the names of the kept hooks the next call takes, oldest first, with their number and bytes, and removes the ones that are too old. Returns 1 when there is none.
 gather() {
   batch=''
   batch_hooks=0
   batch_bytes=0
   [ "$have_state" = 1 ] || return 1
+  read_size
   for kept_file in "$kept_dir"/[0-9]*; do
     read_name "$kept_file" || continue
     age=$((now - kept_time))
@@ -303,8 +335,8 @@ gather() {
       rm -f "${kept_dir:?}/${kept_name:?}"
       continue
     fi
+    [ "$batch_hooks" = 0 ] || [ $((batch_bytes + kept_bytes)) -le "$call_bytes" ] || break
     batch_bytes=$((batch_bytes + kept_bytes))
-    [ "$batch_hooks" = 0 ] || [ "$batch_bytes" -le "$CALL_BYTES" ] || break
     batch="$batch $kept_name"
     batch_hooks=$((batch_hooks + 1))
     [ "$batch_hooks" -lt "$CALL_HOOKS" ] || break
@@ -440,10 +472,13 @@ own_request() {
 #   not_live  the connection is not live: 204, or a refusal of who asks
 #   refused   Buivo is there and does not take THIS request (its shape, its size): sending it again changes nothing
 #   lost      no answer, a busy or broken Buivo, or an answer that is not Buivo's (the page of a captive portal)
+# Sets `timed_out` to 1 when there was no answer because the call ran out of time, its upload included.
 answer=''
 ask() {
+  asked_at=$(date +%s)
   reply=$("$1" | send)
   answer=''
+  timed_out=0
   case $(printf '%s\n' "$reply" | tail -n 1) in
     200)
       verdict=taken
@@ -454,6 +489,11 @@ ask() {
       ;;
     204 | 401 | 403) verdict=not_live ;;
     400 | 413) verdict=refused ;;
+    # 100: curl asked whether to send a big body, was told to go on, and heard nothing after that.
+    '' | 000 | 1[0-9][0-9])
+      verdict=lost
+      [ $(($(date +%s) - asked_at)) -lt "$CALL_SECONDS" ] || timed_out=1
+      ;;
     *) verdict=lost ;;
   esac
   if [ "$verdict" = taken ]; then
@@ -509,6 +549,7 @@ send_kept() {
         ;;
       not_live) go_quiet ;;
       lost)
+        [ "$timed_out" = 0 ] || carry_less
         rm -f "$lock_file"
         not_through
         ;;
