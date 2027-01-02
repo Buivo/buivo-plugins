@@ -2,6 +2,11 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.23 (2027-01-01)
+
+- **Codex:** a session you open in the Workroom now shows there live: what you ask, what Codex says between its tools, its commands with their output, the files it changes, its subagents and its answer. What you write for it on the page reaches Codex when its turn ends. Once, after installing or updating, type `/hooks` in Codex and trust the ones of `buivo`: Codex runs no hook of a plugin before that. Of a session you did not open in the Workroom, only the name of a tool and the path of a file go.
+- **Claude Code:** the text that opens a session says that what you write beside its cards reaches Claude when its turn ends. Only the terminal on the board needs Buivo Desktop.
+
 ## 0.7.22 (2027-01-01)
 
 - **Claude Code:** a session you opened in the Workroom now shows there what Claude says between its tools, not only its last answer, and when it waits for your permission to run something. The texts are kept on your computer while Claude writes and go with the next hook, so they cost no call of their own and do not slow the terminal. Of a session you did not open in the Workroom nothing is kept and nothing is sent.

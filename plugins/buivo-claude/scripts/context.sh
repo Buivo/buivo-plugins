@@ -50,6 +50,8 @@
 #   - in that same folder, found from $CLAUDE_PLUGIN_ROOT when it is a marketplace copy (`<plugins root>/cache/<marketplace>/<plugin>/<version>`, the layout of
 #     https://code.claude.com/docs/en/plugins/loading) and the folder is `<plugins root>/data/<plugin>-<marketplace>`;
 #   - else under $CLAUDE_CONFIG_DIR (default ~/.claude) in buivo/installation-id.
+# A plugin of another client runs this script for its own hooks (`hook-door.sh`) and names its client in BUIVO_HOOK_CLIENT: `codex` keeps its id in its own places
+# ($CODEX_HOME, default ~/.codex, where the list above says $CLAUDE_CONFIG_DIR), because an id is of one client: two clients under one id would be taken for each other.
 # Deleting that file makes a new id on the next connection, which Buivo reads as a new connection (the person can reconnect the old one on the consent page).
 # Nothing is printed when the id cannot be made or read (no /dev/urandom, a folder that cannot be written): the connection then works as before.
 #
@@ -112,11 +114,19 @@ environment_member="\"X-Buivo-Environment\":\"$report\""
 
 # The id of this installation: read from its file, or made once (see the usage note above). Sets `installation_id` to 32 lowercase hex characters, or to nothing.
 installation_id=''
+client_home=${CLAUDE_CONFIG_DIR:-}
+client_home_name=.claude
+client_suffix=''
+if [ "${BUIVO_HOOK_CLIENT:-}" = codex ]; then
+  client_home=${CODEX_HOME:-}
+  client_home_name=.codex
+  client_suffix=-codex
+fi
 installation_folder() {
   if [ -n "${BUIVO_WORKSPACE:-}" ]; then
-    case ${CLAUDE_CONFIG_DIR:-} in
-      /tmp/buivo-logins/*) installation_dir="${CLAUDE_CONFIG_DIR%/}/buivo" ;;
-      *) installation_dir="/tmp/buivo-installation-$(id -u)" ;;
+    case $client_home in
+      /tmp/buivo-logins/*) installation_dir="${client_home%/}/buivo" ;;
+      *) installation_dir="/tmp/buivo-installation-$(id -u)$client_suffix" ;;
     esac
   elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
     installation_dir=$CLAUDE_PLUGIN_DATA
@@ -135,8 +145,8 @@ installation_folder() {
         ;;
     esac
     if [ -z "$installation_dir" ]; then
-      [ -n "${CLAUDE_CONFIG_DIR:-}" ] || [ -n "${HOME:-}" ] || return 1
-      installation_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/buivo"
+      [ -n "$client_home" ] || [ -n "${HOME:-}" ] || return 1
+      installation_dir="${client_home:-$HOME/$client_home_name}/buivo"
     fi
   fi
   [ -n "$installation_dir" ]

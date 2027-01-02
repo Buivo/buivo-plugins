@@ -48,11 +48,11 @@ Import this repository as a marketplace (it carries `.cursor-plugin/marketplace.
 
 ```bash
 codex plugin marketplace add Buivo/buivo-plugins
-codex plugin add buivo
+codex plugin add buivo@buivo-plugins
 codex mcp login buivo
 ```
 
-Restart the Codex desktop app after installing.
+Then, once, in a Codex session: type `/hooks`, review the ones of `buivo` and trust them, so a session you open in the Workroom shows there live. Restart the Codex desktop app after installing.
 
 ### ChatGPT, Claude.ai, Claude Desktop and other MCP clients
 

@@ -1,7 +1,8 @@
 #!/bin/sh
-# The passive hooks of the Buivo plugin: one hook of Claude Code, handed to the Buivo hook door (`<MCP origin>/mcp/hook-door`).
+# The passive hooks of the Buivo plugins: one hook of Claude Code or of Codex, handed to the Buivo hook door (`<MCP origin>/mcp/hook-door`).
 #
-# Usage: sh hook-door.sh <event>        (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as Claude Code gives it)
+# Usage: sh hook-door.sh <event> [client]   (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as the client gives it)
+#   [client] `claude_code`, the default, or `codex`. What is said of Claude Code below holds for both, but for what THE OTHER CLIENT says.
 #   <event>  the hook: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, TaskCreated, TaskCompleted, SessionEnd;
 #            or BuivoIdleWake, the ask of the idle waiter (`idle-wake.sh`, which runs this script): Buivo's answer is then the bare prompt the waiter wakes the
 #            session with, printed as it is; or SessionStart, which is answered here and never sent.
@@ -11,6 +12,11 @@
 #
 # THE IDLE WAITER. A prompt, a tool use or the end of the session means the session is not idle: the waiter of that session (`idle-wake.sh`) is disarmed here (its
 # marker file is removed) and stops at its next look.
+#
+# THE OTHER CLIENT. Codex gives a plugin no setting and no header helper, so its plugin's address is the one of its own MCP server (`../.mcp.json`), and its MCP calls carry no installation id: the
+# invitation (`workroom-session-start.sh`) hands the id to the agent, which gives it to `start_workroom_session`, and from that call on the door answers it. Codex goes on after a `Stop` hook that
+# says `decision: block` with a reason, and Buivo answers its `Stop` that way. It has no hook for the texts between its tools: `codex-said.sh` reads them in its transcript.
+# In a repository whose own `.codex/hooks.json` reports to Buivo already, this script sends nothing, or every event would show twice.
 #
 # WHY A COMMAND HOOK. Claude Code never starts a sign-in for an `mcp_tool` hook, and prints one as failed after every prompt and tool use while the Buivo server is not
 # connected ("Authentication required"): a person who removed the connection saw 1,015 red lines in one session. A command hook that prints nothing and exits 0 is silent.
@@ -67,7 +73,7 @@
 # ONCE. A hook that is sent again may have arrived the first time (Buivo took it and its answer was late), so each one has an id made here and Buivo takes an id once. It also says how
 # many seconds ago it happened, so a late event has its own time in the Workroom. Two hooks may run at the same time: each writes its own file, and one at a time sends what is kept.
 #
-# It reads the Buivo address from the plugin's own setting (`buivo_url`, which Claude Code gives a hook as $CLAUDE_PLUGIN_OPTION_BUIVO_URL) and talks to nothing else.
+# It reads the Buivo address from the plugin's own setting (`buivo_url`, which Claude Code gives a hook as $CLAUDE_PLUGIN_OPTION_BUIVO_URL; Codex: its `.mcp.json`) and talks to nothing else.
 
 exec 2>/dev/null
 LC_ALL=C
@@ -77,6 +83,12 @@ event=$1
 case $event in
   '' | *[!A-Za-z_]*) exit 0 ;;
 esac
+client=${2:-claude_code}
+case $client in
+  claude_code | codex) ;;
+  *) exit 0 ;;
+esac
+here=$(cd "$(dirname "$0")" && pwd)
 
 # How long a "yes" lasts, in seconds: a hook is sent only within the first, and kept only within the second.
 SEND_WITHIN=60
@@ -99,7 +111,17 @@ TEXT_BYTES=200000
 WAIT_MOST=30
 
 # Where Buivo is: the same setting the MCP server's address is (its origin followed by /mcp). No setting, no door.
-base=${CLAUDE_PLUGIN_OPTION_BUIVO_URL:-}
+# A Codex that a Claude Code started has the other one's variables in its environment: only its own file counts.
+client_home=${CLAUDE_CONFIG_DIR:-}
+client_suffix=''
+if [ "$client" = codex ]; then
+  client_home=${CODEX_HOME:-}
+  client_suffix=-codex
+  grep -q report_session_event .codex/hooks.json && exit 0
+  base=$(sed -n 's/^.*"url" *: *"\([^"]*\)".*$/\1/p' "$here/../.mcp.json" | head -n 1)
+else
+  base=${CLAUDE_PLUGIN_OPTION_BUIVO_URL:-}
+fi
 case $base in
   http*://*) ;;
   *) exit 0 ;;
@@ -126,9 +148,9 @@ esac
 # Where the markers and the kept hooks are: the plugin's own data folder when Claude Code gives one, else a folder of this user in the temporary folder. In a BuiSandbox, where the
 # plugin's data folder is in the workspace, beside the installation id (`context.sh`). `idle-wake.sh` finds it the same way. Only a folder this user owns is used.
 if [ -n "${BUIVO_WORKSPACE:-}" ]; then
-  case ${CLAUDE_CONFIG_DIR:-} in
-    /tmp/buivo-logins/*) state_dir="${CLAUDE_CONFIG_DIR%/}/buivo/hook-door" ;;
-    *) state_dir="/tmp/buivo-installation-$(id -u)/hook-door" ;;
+  case $client_home in
+    /tmp/buivo-logins/*) state_dir="${client_home%/}/buivo/hook-door" ;;
+    *) state_dir="/tmp/buivo-installation-$(id -u)$client_suffix/hook-door" ;;
   esac
 elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
   state_dir="${CLAUDE_PLUGIN_DATA%/}/hook-door"
@@ -138,7 +160,7 @@ else
     /*) ;;
     *) temporary=/tmp ;;
   esac
-  state_dir="${temporary%/}/buivo-hook-door-$(id -u)"
+  state_dir="${temporary%/}/buivo-hook-door-$(id -u)$client_suffix"
 fi
 case $state_dir in
   /*) ;;
@@ -165,12 +187,12 @@ closed_file="$state_dir/$session.closed"
 said_file="$state_dir/$session.said"
 # How long the transcript was when Buivo first said so: only what comes after is counted.
 from_file="$state_dir/$session.from"
+# How much of Codex's transcript was read for what it says between its tools (`codex-said.sh`).
+read_file="$state_dir/$session.read"
 kept_dir="$state_dir/$session.kept"
 lock_file="$kept_dir/lock"
 # The last "yes" to any session here: the connection is the installation's, not the session's.
 yes_file="$state_dir/installation.yes"
-
-here=$(cd "$(dirname "$0")" && pwd)
 
 # A copy of the plugin without the helper goes on as if the conversation were open here only.
 if [ "$have_state" = 1 ] && [ -f "$here/open-elsewhere.sh" ]; then
@@ -239,7 +261,7 @@ forget_kept() {
 forget_ended() {
   if [ "$have_state" = 1 ] && [ "$event" = SessionEnd ]; then
     forget_kept
-    rm -f "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file"
+    rm -f "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file" "$read_file"
   fi
 }
 finish() {
@@ -250,7 +272,7 @@ finish() {
 # Said nothing for the next two minutes, and nothing kept: Buivo says the connection is not live, or it did not answer a machine it said no "yes" to lately.
 go_quiet() {
   if [ "$have_state" = 1 ]; then
-    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file"
+    rm -f "$live_file" "$yes_file" "$wait_file" "$size_file" "$open_file" "$closed_file" "$from_file" "$said_file" "$read_file"
     forget_kept
     mark "$quiet_file"
   fi
@@ -379,10 +401,6 @@ take_lock() {
   [ "$locked" = 1 ]
 }
 
-if fresh "$quiet_file" 120; then
-  finish
-fi
-
 # The first member named `$1` of the hook that is a text, as it is written in it (`"cwd":"/home/ana"`), after `$2`; nothing when there is none. A name inside a text has its quotes escaped,
 # so what a file or an output holds is never taken for a member.
 member() {
@@ -390,10 +408,29 @@ member() {
   [ -z "$found" ] || printf '%s%s' "$2" "$found"
 }
 
+# The call that opens the session in the Workroom may have given this installation its connection: what Buivo said of it before is out of date.
+if [ "$event" = PostToolUse ]; then
+  case $(member tool_name) in
+    *start_workroom_session*) rm -f "$quiet_file" ;;
+  esac
+fi
+if fresh "$quiet_file" 120; then
+  finish
+fi
+
+# The file a patch of Codex changes first, as the member the online bar reads.
+patched_file() {
+  found=$(printf '%s' "$hook" | grep -oE '\*\*\* (Add|Update|Delete) File: [^"\\]+' | head -n 1)
+  [ -z "$found" ] || printf '"file_path":"%s"' "${found#*File: }"
+}
+
 # The hook with only what the online bar shows.
 beat_only() {
   path=$(member file_path)
   [ -n "$path" ] || path=$(member notebook_path)
+  case $(member tool_name) in
+    *'"apply_patch"') path=$(patched_file) ;;
+  esac
   printf '{"session_id":"%s","hook_event_name":"%s"%s%s%s,"tool_input":{%s}}' "$session" "$event" "$(member cwd ,)" "$(member tool_name ,)" "$(member task_subject ,)" "$path"
 }
 
@@ -460,6 +497,15 @@ case $event in
     fi
     ;;
 esac
+# Codex: what its transcript says since the last hook. Of its main conversation only: the hook of a sub-agent names it.
+if [ "$client" = codex ] && [ "$only_beat" = 0 ] && [ -f "$here/codex-said.sh" ] && fresh "$open_file" "$KEEP_WITHIN" && [ -z "$(member agent_id)" ]; then
+  case $event in
+    UserPromptSubmit | PostToolUse | PermissionRequest | Stop)
+      said=$(sh "$here/codex-said.sh" "$(transcript_of_hook)" "$from_file" "$read_file")
+      [ -z "$said" ] || hook="{\"buivo_said\":$said,${hook#?}"
+      ;;
+  esac
+fi
 if [ "${#hook}" -gt "$TEXT_BYTES" ]; then
   shorter=$(cut_texts)
   [ -z "$shorter" ] || hook=$shorter
@@ -468,7 +514,7 @@ fi
 # A hook too big for one call is dropped, and nothing else with it.
 [ "${#hook}" -le "$HOOK_BYTES" ] || finish
 
-if [ "$event" = Stop ] && fresh "$open_file" "$KEEP_WITHIN"; then
+if [ "$event" = Stop ] && [ -f "$here/session-usage.sh" ] && fresh "$open_file" "$KEEP_WITHIN"; then
   from=''
   read -r from <"$from_file"
   case $from in
@@ -518,8 +564,10 @@ context=''
 if fresh "$context_file" 300; then
   context=$(sed -n 2p "$context_file")
 else
-  project_dir=${CLAUDE_PROJECT_DIR:-$PWD}
-  context=$(sh "$here/context.sh" "$project_dir")
+  project_dir=$PWD
+  [ "$client" = codex ] || project_dir=${CLAUDE_PROJECT_DIR:-$PWD}
+  # `context.sh` keeps one installation id per client.
+  context=$(BUIVO_HOOK_CLIENT=$client sh "$here/context.sh" "$project_dir")
   if [ "$have_state" = 1 ]; then
     printf '%s\n%s\n' "$now" "$context" >"$context_file"
     # What sessions that were killed left behind: their kept hooks after half an hour, their markers after half a day.
@@ -677,7 +725,7 @@ esac
 case $answer in
   *'buivo-session: open') mark_open ;;
   *'buivo-session: closed')
-    rm -f "$open_file" "$from_file" "$said_file"
+    rm -f "$open_file" "$from_file" "$said_file" "$read_file"
     mark "$closed_file"
     ;;
 esac

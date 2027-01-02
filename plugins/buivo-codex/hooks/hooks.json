@@ -1,0 +1,168 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '%s\\n' 'The hooks of the Buivo plugin run in this session and tell Buivo what you do: do not call report_activity or report_session_event for it yourself.'",
+            "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-session-start.sh\" codex",
+            "timeout": 3
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" SessionStart codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" UserPromptSubmit codex",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" UserPromptSubmit codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|mcp__buivo__get_work_order|mcp__buivo__submit_work",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" PreToolUse codex",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" PermissionRequest codex",
+            "timeout": 5,
+            "async": true
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" PermissionRequest codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" PostToolUse codex",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" PostToolUse codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStart codex",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStart codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStop codex",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" SubagentStop codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" Stop codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" Interrupt codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/hook-door.sh\" SessionEnd codex",
+            "timeout": 3
+          },
+          {
+            "type": "command",
+            "command": "sh \"${PLUGIN_ROOT}/scripts/workroom-event.sh\" SessionEnd codex",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

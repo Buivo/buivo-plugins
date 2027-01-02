@@ -9,11 +9,12 @@
 # (`.buivo/project`) too: there the project is known, and the question is only whether to open this session. It prints nothing when the folder has
 # `.buivo/declined` (the person chose "Not in this project" before), nor when the session is already in a Workroom (the helper that Buivo Desktop
 # starts puts its socket in BUIVO_WORKROOM_SOCKET and opens the session itself, so asking again would make a second page). It takes the session id from the hook JSON, so the client can hand it to `start_workroom_session` as `clientSessionId`: the same id
-# the hooks send, which is how Buivo ties the events to the session. It reads nothing else, uses no network and always exits 0.
+# the hooks send, which is how Buivo ties the events to the session. For Codex it also says the id of this installation (`context.sh`). It reads nothing else, uses no network and always exits 0.
 
 exec 2>/dev/null
 client=${1:-claude_code}
 counted=''
+installation=''
 case $client in
   claude_code)
     # Only Claude Code's door script counts them (`hook-door.sh`), and only once the person opened the session.
@@ -33,6 +34,12 @@ esac
 session_id=$(head -c 65536 | sed -n 's/.*"session_id" *: *"\([A-Za-z0-9_.:-]*\)".*/\1/p' | head -n 1)
 [ -n "$session_id" ] || exit 0
 
+if [ "$client" = codex ]; then
+  # Codex sends no header that says which installation this is, and Buivo answers the hooks of an installation it knows: the agent says it when it opens the session.
+  installation=$(BUIVO_HOOK_CLIENT=codex sh "$(dirname "$0")/context.sh" "$PWD" | sed -n 's/^.*"X-Buivo-Installation":"\([0-9a-f]*\)".*$/\1/p')
+  [ -z "$installation" ] || installation=", installation $installation (how Buivo knows the hooks of this computer)"
+fi
+
 printf '%s\n' \
   "Buivo Workroom invitation. When the person sends their first message, before you act on it, ask them the question below. Ask it once and never again in this session. Translate it into the language the person writes in; keep the name Workroom. $how" \
   '' \
@@ -44,7 +51,7 @@ printf '%s\n' \
   '3. Not in this project: never ask again in this folder.' \
   '' \
   "After the answer, carry out the person's first message right away, as if they had just sent it. An answer that is none of the three options (another digit, or their own words) counts as Not now, and their words are their request." \
-  "- Open in the Workroom: call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id (optional: name, pageId, private), open the url it returns in the browser (open on macOS, xdg-open on Linux) and give the person the url. When its answer has a nextStep (the project has no repository yet), tell the person that sentence. Tell the person in which project it opened and why, as its answer says. When the tool answers that it does not know the project (this folder has no repository, or one that is of none or of several of the person's projects), nothing is open yet: do not pick one and do not create one. Ask the person which project this session goes to, with the same kind of question as above: the three projects that best match this folder (its name or its git remote) as options, plus Another project, which shows the rest with list_projects; say that the people of that project can follow the session. Then call it again with that project. When the tool refuses (for example, the plan has no agents), tell the person why in one sentence. Then say in one line that the session shows live on that page from now on, and that seeing its terminal on the board and taking instructions typed on the board come when Buivo Desktop starts the client (its Start task). When you had to ask which project, ask one more question right after, once: Remember this project for this folder? Its options are Only this session (the default) and Remember for this folder. Write the file .buivo/project (the project id on one line; make the folder .buivo first if it is missing) only when they choose Remember for this folder; in a git repository also add the line /.buivo/ to the file that git rev-parse --git-path info/exclude names, so it is not committed; and tell them that the next sessions of this folder will not ask which project again, and that each one still asks before it opens. Never write .buivo/project otherwise." \
+  "- Open in the Workroom: call the start_workroom_session tool of the buivo MCP server with client $client and clientSessionId $session_id$installation (optional: name, pageId, private), open the url it returns in the browser (open on macOS, xdg-open on Linux) and give the person the url. When its answer has a nextStep (the project has no repository yet), tell the person that sentence. Tell the person in which project it opened and why, as its answer says. When the tool answers that it does not know the project (this folder has no repository, or one that is of none or of several of the person's projects), nothing is open yet: do not pick one and do not create one. Ask the person which project this session goes to, with the same kind of question as above: the three projects that best match this folder (its name or its git remote) as options, plus Another project, which shows the rest with list_projects; say that the people of that project can follow the session. Then call it again with that project. When the tool refuses (for example, the plan has no agents), tell the person why in one sentence. Then say in one line that the session shows live on that page from now on, that what the person writes there for it (beside one of its cards, or on an arrow from it) reaches you when your turn ends, and that seeing its terminal on the board comes when Buivo Desktop starts the client (its Start task). When you had to ask which project, ask one more question right after, once: Remember this project for this folder? Its options are Only this session (the default) and Remember for this folder. Write the file .buivo/project (the project id on one line; make the folder .buivo first if it is missing) only when they choose Remember for this folder; in a git repository also add the line /.buivo/ to the file that git rev-parse --git-path info/exclude names, so it is not committed; and tell them that the next sessions of this folder will not ask which project again, and that each one still asks before it opens. Never write .buivo/project otherwise." \
   '- Not now: say nothing more about it.' \
   '- Not in this project: create the file .buivo/declined (an empty file; make the folder .buivo first if it is missing) and say nothing more about it.' \
   'Publish artifacts (HTML or React) as live components on the canvas with canvas_draw action component, instead of leaving them only in the chat. Never write a secret.'
