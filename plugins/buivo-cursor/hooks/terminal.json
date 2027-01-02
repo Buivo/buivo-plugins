@@ -1,0 +1,135 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" UserPromptSubmit grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "exec 3<&0; sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" PreToolUse grok_build terminal <&3 >/dev/null 2>&1 &"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "exec 3<&0; sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" Notification grok_build terminal <&3 >/dev/null 2>&1 &"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" PostToolUse grok_build terminal",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/workroom-session-start.sh\" grok_build PostToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" PostToolUseFailure grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStart grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" SubagentStop grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" Stop grok_build terminal",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/workroom-session-start.sh\" grok_build Stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopCancelled": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" StopCancelled grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" StopFailure grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${GROK_PLUGIN_ROOT}/scripts/hook-door.sh\" SessionEnd grok_build terminal",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,6 +2,12 @@
 
 What changed in the Buivo plugins for Claude Code, Grok Build (Cursor until 0.7.9) and Codex, newest first. All three plugins share one version number and move together. The version is `version` in each plugin's manifest; each release also has a git tag `vX.Y.Z` and a GitHub release with the notes below.
 
+## 0.7.24 (2027-01-01)
+
+- **Grok Build:** the plugin installs in its terminal (`grok plugin marketplace add Buivo/buivo-plugins`, `grok plugin install buivo --trust`, `grok mcp login buivo`), and a session you open in the Workroom shows there live: what you ask, what Grok Build says between its tools, its commands with their output, the files it changes, its subagents and its answer. What you write for it on the page reaches it when its turn ends. You are asked whether to open the session after its first step. Grok Build runs the hooks only in a folder you trust. Of a session you did not open in the Workroom, only the name of a tool and the path of a file go.
+- **Grok Build:** it says which version of the plugin it runs, so Buivo can tell you when a newer one is out and how to update it.
+- **Codex:** its skills say that the plugin's hooks report what it does once you trusted them. They said that the plugin had no hooks.
+
 ## 0.7.23 (2027-01-01)
 
 - **Codex:** a session you open in the Workroom now shows there live: what you ask, what Codex says between its tools, its commands with their output, the files it changes, its subagents and its answer. What you write for it on the page reaches Codex when its turn ends. Once, after installing or updating, type `/hooks` in Codex and trust the ones of `buivo`: Codex runs no hook of a plugin before that. Of a session you did not open in the Workroom, only the name of a tool and the path of a file go.

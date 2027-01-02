@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "buivo": {
+      "type": "http",
+      "url": "https://mcp.buivo.ai/mcp",
+      "headersHelper": "BUIVO_HOOK_CLIENT=grok_build sh \"${GROK_PLUGIN_ROOT}/scripts/context.sh\" ."
+    }
+  }
+}

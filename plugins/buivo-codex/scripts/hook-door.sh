@@ -1,8 +1,9 @@
 #!/bin/sh
-# The passive hooks of the Buivo plugins: one hook of Claude Code or of Codex, handed to the Buivo hook door (`<MCP origin>/mcp/hook-door`).
+# The passive hooks of the Buivo plugins: one hook of Claude Code, of Codex or of Grok Build, handed to the Buivo hook door (`<MCP origin>/mcp/hook-door`).
 #
-# Usage: sh hook-door.sh <event> [client]   (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as the client gives it)
-#   [client] `claude_code`, the default, or `codex`. What is said of Claude Code below holds for both, but for what THE OTHER CLIENT says.
+# Usage: sh hook-door.sh <event> [client] [surface]   (hooks/hooks.json runs exactly this; the hook's own JSON is on stdin, as the client gives it)
+#   [client] `claude_code`, the default, `codex` or `grok_build`. What is said of Claude Code below holds for all, but for what THE OTHER CLIENTS says.
+#   [surface] of Grok Build: `terminal`, or `window`, its desktop app, whose hooks have other names and answers.
 #   <event>  the hook: PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop, SubagentStart, SubagentStop, TaskCreated, TaskCompleted, SessionEnd;
 #            or BuivoIdleWake, the ask of the idle waiter (`idle-wake.sh`, which runs this script): Buivo's answer is then the bare prompt the waiter wakes the
 #            session with, printed as it is; or SessionStart, which is answered here and never sent.
@@ -13,10 +14,11 @@
 # THE IDLE WAITER. A prompt, a tool use or the end of the session means the session is not idle: the waiter of that session (`idle-wake.sh`) is disarmed here (its
 # marker file is removed) and stops at its next look.
 #
-# THE OTHER CLIENT. Codex gives a plugin no setting and no header helper, so its plugin's address is the one of its own MCP server (`../.mcp.json`), and its MCP calls carry no installation id: the
+# THE OTHER CLIENTS. Codex gives a plugin no setting and no header helper, so its plugin's address is the one of its own MCP server (`../.mcp.json`), and its MCP calls carry no installation id: the
 # invitation (`workroom-session-start.sh`) hands the id to the agent, which gives it to `start_workroom_session`, and from that call on the door answers it. Codex goes on after a `Stop` hook that
-# says `decision: block` with a reason, and Buivo answers its `Stop` that way. It has no hook for the texts between its tools: `codex-said.sh` reads them in its transcript.
-# In a repository whose own `.codex/hooks.json` reports to Buivo already, this script sends nothing, or every event would show twice.
+# says `decision: block` with a reason, and Buivo answers its `Stop` that way. It has no hook for the texts between its tools: `transcript-said.sh` reads them in its transcript.
+# In a repository whose own `.codex/hooks.json` reports to Buivo already, this script sends nothing, or every event would show twice. Grok Build: its terminal runs the same header helper as Claude Code, its app none. Its hooks are turned into these ones by
+# `grok-hook.sh`, which only its plugin carries: what its sub-agents do comes in sessions of their own, each answer comes twice, and a turn ends under three names.
 #
 # WHY A COMMAND HOOK. Claude Code never starts a sign-in for an `mcp_tool` hook, and prints one as failed after every prompt and tool use while the Buivo server is not
 # connected ("Authentication required"): a person who removed the connection saw 1,015 red lines in one session. A command hook that prints nothing and exits 0 is silent.
@@ -85,7 +87,7 @@ case $event in
 esac
 client=${2:-claude_code}
 case $client in
-  claude_code | codex) ;;
+  claude_code | codex | grok_build) ;;
   *) exit 0 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
@@ -114,7 +116,13 @@ WAIT_MOST=30
 # A Codex that a Claude Code started has the other one's variables in its environment: only its own file counts.
 client_home=${CLAUDE_CONFIG_DIR:-}
 client_suffix=''
-if [ "$client" = codex ]; then
+if [ "$client" = grok_build ]; then
+  # Its terminal says its plugin's folder under Claude Code's name to a hook and not to the header helper: both keep the id in Grok Build's own folder (`context.sh`).
+  CLAUDE_PLUGIN_DATA=''
+  client_home=${GROK_HOME:-}
+  client_suffix=-grok
+  base=$(sed -n 's/^.*"url" *: *"\([^"]*\)".*$/\1/p' "$here/../mcp.json" | head -n 1)
+elif [ "$client" = codex ]; then
   client_home=${CODEX_HOME:-}
   client_suffix=-codex
   grep -q report_session_event .codex/hooks.json && exit 0
@@ -139,7 +147,9 @@ case $hook in
 esac
 
 # The session, from the hook's own JSON (its first `session_id`): the markers below are kept per session.
-session=$(printf '%s' "$hook" | grep -o '"session_id" *: *"[A-Za-z0-9_.:-]*"' | head -n 1 | sed 's/^.*: *"\(.*\)"$/\1/')
+session_field=session_id
+[ "${3:-}" != window ] || session_field=conversation_id
+session=$(printf '%s' "$hook" | grep -o "\"$session_field\" *: *\"[A-Za-z0-9_.:-]*\"" | head -n 1 | sed 's/^.*: *"\(.*\)"$/\1/')
 case $session in
   '' | *[!A-Za-z0-9_.:-]*) exit 0 ;;
 esac
@@ -172,6 +182,11 @@ if [ -d "$state_dir" ] && [ -n "$(find "$state_dir" -maxdepth 0 -type d -user "$
 else
   have_state=0
 fi
+# A hook of Grok Build, as the rest of this script reads one: sets `hook`, `session` and `event`, or ends here.
+if [ "$client" = grok_build ]; then
+  [ -f "$here/grok-hook.sh" ] || exit 0
+  . "$here/grok-hook.sh"
+fi
 quiet_file="$state_dir/$session.quiet"
 wake_file="$state_dir/$session.wake"
 live_file="$state_dir/$session.live"
@@ -187,7 +202,7 @@ closed_file="$state_dir/$session.closed"
 said_file="$state_dir/$session.said"
 # How long the transcript was when Buivo first said so: only what comes after is counted.
 from_file="$state_dir/$session.from"
-# How much of Codex's transcript was read for what it says between its tools (`codex-said.sh`).
+# How much of the transcript of Codex or Grok Build was read for what it says between its tools (`transcript-said.sh`).
 read_file="$state_dir/$session.read"
 kept_dir="$state_dir/$session.kept"
 lock_file="$kept_dir/lock"
@@ -465,7 +480,7 @@ cut_texts() {
 # A read or a search is over in a moment, and the hook after it says the same: the one before it is not sent.
 if [ "$event" = PreToolUse ]; then
   case $(member tool_name) in
-    *'"Read"' | *'"Glob"' | *'"Grep"') finish ;;
+    *'"Read"' | *'"Glob"' | *'"Grep"' | *'"read_file"' | *'"list_dir"' | *'"grep"') finish ;;
   esac
 fi
 
@@ -497,11 +512,11 @@ case $event in
     fi
     ;;
 esac
-# Codex: what its transcript says since the last hook. Of its main conversation only: the hook of a sub-agent names it.
-if [ "$client" = codex ] && [ "$only_beat" = 0 ] && [ -f "$here/codex-said.sh" ] && fresh "$open_file" "$KEEP_WITHIN" && [ -z "$(member agent_id)" ]; then
+# Codex and Grok Build: what the transcript says since the last hook. Of the main conversation only: the hook of a sub-agent names it.
+if [ "$only_beat" = 0 ] && [ -f "$here/transcript-said.sh" ] && fresh "$open_file" "$KEEP_WITHIN" && [ -z "$(member agent_id)" ]; then
   case $event in
     UserPromptSubmit | PostToolUse | PermissionRequest | Stop)
-      said=$(sh "$here/codex-said.sh" "$(transcript_of_hook)" "$from_file" "$read_file")
+      said=$(sh "$here/transcript-said.sh" "$client" "$(transcript_of_hook)" "$from_file" "$read_file" "$event")
       [ -z "$said" ] || hook="{\"buivo_said\":$said,${hook#?}"
       ;;
   esac
@@ -565,7 +580,7 @@ if fresh "$context_file" 300; then
   context=$(sed -n 2p "$context_file")
 else
   project_dir=$PWD
-  [ "$client" = codex ] || project_dir=${CLAUDE_PROJECT_DIR:-$PWD}
+  [ "$client" != claude_code ] || project_dir=${CLAUDE_PROJECT_DIR:-$PWD}
   # `context.sh` keeps one installation id per client.
   context=$(BUIVO_HOOK_CLIENT=$client sh "$here/context.sh" "$project_dir")
   if [ "$have_state" = 1 ]; then
@@ -739,7 +754,13 @@ if [ "$event" = BuivoIdleWake ]; then
   finish
 fi
 case $answer in
-  '{'*) printf '%s\n' "$answer" ;;
+  '{'*)
+    if [ "${3:-}" = window ]; then
+      say_to_window
+    else
+      printf '%s\n' "$answer"
+    fi
+    ;;
 esac
 forget_ended
 exit 0

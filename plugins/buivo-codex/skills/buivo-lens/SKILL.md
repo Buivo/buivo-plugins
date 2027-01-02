@@ -5,7 +5,7 @@ description: Build, implement, change or review code for a Buivo project by read
 
 **In Codex.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: `codex mcp login buivo` in a terminal. Do not work around it.
 
-Your session id is the environment variable `CODEX_SESSION_ID` (run `echo "$CODEX_SESSION_ID"` once and send the same value in every call). When this repository has a trusted `.codex/hooks.json` written by the Buivo bridge, its hooks report your activity; otherwise call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Where the text below says that Codex hooks report your activity, that holds only with that trusted file: this plugin installs no hooks.
+Your session id is the environment variable `CODEX_SESSION_ID` (run `echo "$CODEX_SESSION_ID"` once and send the same value in every call). The hooks of this plugin, or a `.codex/hooks.json` written by the Buivo bridge, report your activity once the person trusted them (`/hooks`): a Workroom invitation at the start of the session says they run. Without one, call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents), also where the text below says that Codex hooks report it.
 
 **Where you run.** Tell Buivo where this session runs, with your first `report_activity` and again when it changes, as `environment`: names only, never a value or a secret. Run `env | cut -d= -f1 | grep -E '^(BUIVO_WORKSPACE|BUIVO_DESKTOP|CLAUDE_CODE_REMOTE|CLAUDE_CODE_REMOTE_SESSION_ID|CODESPACES|CODESPACE_NAME|SSH_CONNECTION|SSH_TTY)$'` (it prints only the names that are set) and `uname -s`, and send `environment: {"markers": [<the names it printed>], "os": "<uname -s in lowercase>"}`; add `"hostname": "<uname -n>"` only when it starts with `bsb-`, never the name of a personal computer. The team sees "reported by the agent": a hint that never decides what you may do; invent none.
 
@@ -65,6 +65,6 @@ When the person asks you to sketch, annotate or take back something, use `canvas
 
 ## Do not
 
-- In Claude Code and in Codex on a computer, do not call `report_activity`: their hooks report what you do (only the kind of step). Grok Build and a cloud sandbox have no hooks: there, call `report_activity` yourself (see `work-order`) with one short `summary`, never a secret, command output or file contents.
+- In Claude Code and in Codex on a computer, do not call `report_activity`: their hooks report what you do (only the kind of step). Without hooks (Grok Build without the plugin, a cloud sandbox), call `report_activity` yourself (see `work-order`) with one short `summary`, never a secret, command output or file contents.
 - Do not put secrets, tokens or credentials in a question, a drawing, a note or a comment.
 - Do not deploy or touch production unless `whoami` says you may and the person asked for it.

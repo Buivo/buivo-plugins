@@ -51,7 +51,8 @@
 #     https://code.claude.com/docs/en/plugins/loading) and the folder is `<plugins root>/data/<plugin>-<marketplace>`;
 #   - else under $CLAUDE_CONFIG_DIR (default ~/.claude) in buivo/installation-id.
 # A plugin of another client runs this script for its own hooks (`hook-door.sh`) and names its client in BUIVO_HOOK_CLIENT: `codex` keeps its id in its own places
-# ($CODEX_HOME, default ~/.codex, where the list above says $CLAUDE_CONFIG_DIR), because an id is of one client: two clients under one id would be taken for each other.
+# ($CODEX_HOME, default ~/.codex, where the list above says $CLAUDE_CONFIG_DIR), because an id is of one client: two clients under one id would be taken for each other. `grok_build` the same
+# ($GROK_HOME, default ~/.grok), for the hooks of Grok Build and for the header helper of its terminal.
 # Deleting that file makes a new id on the next connection, which Buivo reads as a new connection (the person can reconnect the old one on the consent page).
 # Nothing is printed when the id cannot be made or read (no /dev/urandom, a folder that cannot be written): the connection then works as before.
 #
@@ -117,10 +118,19 @@ installation_id=''
 client_home=${CLAUDE_CONFIG_DIR:-}
 client_home_name=.claude
 client_suffix=''
+plugin_manifest=.claude-plugin/plugin.json
 if [ "${BUIVO_HOOK_CLIENT:-}" = codex ]; then
   client_home=${CODEX_HOME:-}
   client_home_name=.codex
   client_suffix=-codex
+elif [ "${BUIVO_HOOK_CLIENT:-}" = grok_build ]; then
+  client_home=${GROK_HOME:-}
+  client_home_name=.grok
+  client_suffix=-grok
+  plugin_manifest=.grok-plugin/plugin.json
+  # Its terminal gives these two names to a hook and not to the header helper: with them the two would keep two ids.
+  CLAUDE_PLUGIN_DATA=''
+  CLAUDE_PLUGIN_ROOT=''
 fi
 installation_folder() {
   if [ -n "${BUIVO_WORKSPACE:-}" ]; then
@@ -180,7 +190,7 @@ if installation_folder; then
 fi
 [ -z "$installation_id" ] || environment_member="$environment_member,\"X-Buivo-Installation\":\"$installation_id\""
 
-# The version of this plugin: `version` of its own manifest, beside this script (`../.claude-plugin/plugin.json`), held to X.Y.Z. Buivo compares it with the
+# The version of this plugin: `version` of its own manifest, beside this script (`../.claude-plugin/plugin.json`, Grok Build's `../.grok-plugin/plugin.json`), held to X.Y.Z. Buivo compares it with the
 # latest release and tells the person and this session when an update is there (`plugin-update.ts` of the contract). Nothing is printed when it cannot be read.
 # Read with shell builtins only (no sed, dirname or head), so the version goes out even where the PATH holds no tools, as the other headers do.
 case $0 in
@@ -188,7 +198,7 @@ case $0 in
   *) plugin_scripts=. ;;
 esac
 plugin_version=''
-if [ -r "$plugin_scripts/../.claude-plugin/plugin.json" ]; then
+if [ -r "$plugin_scripts/../$plugin_manifest" ]; then
   while IFS= read -r plugin_line || [ -n "$plugin_line" ]; do
     case $plugin_line in
       *'"version"'*:*'"'*'"'*)
@@ -199,7 +209,7 @@ if [ -r "$plugin_scripts/../.claude-plugin/plugin.json" ]; then
         break
         ;;
     esac
-  done <"$plugin_scripts/../.claude-plugin/plugin.json"
+  done <"$plugin_scripts/../$plugin_manifest"
 fi
 case $plugin_version in
   '' | *[!0-9.]* | .* | *. | *..*) plugin_version='' ;;
@@ -209,6 +219,8 @@ case $plugin_version in
 esac
 [ "${#plugin_version}" -le 20 ] || plugin_version=''
 [ -z "$plugin_version" ] || environment_member="$environment_member,\"X-Buivo-Plugin-Version\":\"$plugin_version\""
+# Another client's plugin says whose it is: the way to update it is that client's.
+[ "${BUIVO_HOOK_CLIENT:-}" != grok_build ] || environment_member="$environment_member,\"X-Buivo-Plugin-Client\":\"grok_build\""
 
 # The Workroom pair, with its leading comma, or nothing: the helper first (it holds whatever the folder says), then the person's "Not in this project".
 workroom_pair() {

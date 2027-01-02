@@ -3,9 +3,9 @@ name: buivo-swarm
 description: Draw one Buivo page with several cursors at once, each member in its own region with its own task, then merge. Use when the person asks for a swarm, helpers or parallel drawing, or when a drawing is large with parts that do not depend on each other and the person agreed to speed it up.
 ---
 
-**In Grok Build.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: open Customize, find `buivo` and sign in. Do not work around it.
+**In Grok Build.** If a Buivo tool is missing, or says the connection is not signed in, the person signs in: `grok mcp login buivo` in a terminal or, in the app, open Customize, find `buivo` and sign in. Do not work around it.
 
-Grok Build hooks cannot call Buivo, so call `report_activity` yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: make up `grok-build-` plus 8 random hex characters and send the same one in every call.
+When you were told in this session that the hooks of the Buivo plugin run in it, they report your activity: do not call `report_activity` for it. Otherwise call it yourself when what you do changes (one short `summary`, never a secret or file contents). Your session id: the `clientSessionId` the Workroom invitation named; when there was none, make up `grok-build-` plus 8 random hex characters. Send the same one in every call.
 
 **Where you run.** Tell Buivo where this session runs, with your first `report_activity` and again when it changes, as `environment`: names only, never a value or a secret. Run `env | cut -d= -f1 | grep -E '^(BUIVO_WORKSPACE|BUIVO_DESKTOP|CLAUDE_CODE_REMOTE|CLAUDE_CODE_REMOTE_SESSION_ID|CODESPACES|CODESPACE_NAME|SSH_CONNECTION|SSH_TTY)$'` (it prints only the names that are set) and `uname -s`, and send `environment: {"markers": [<the names it printed>], "os": "<uname -s in lowercase>"}`; add `"hostname": "<uname -n>"` only when it starts with `bsb-`, never the name of a personal computer. The team sees "reported by the agent": a hint that never decides what you may do; invent none.
 

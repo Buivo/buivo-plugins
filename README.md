@@ -42,7 +42,17 @@ Then, once, in a Claude Code session: run `/mcp`, choose `buivo`, sign in in the
 
 ### Grok Build
 
-Import this repository as a marketplace (it carries `.cursor-plugin/marketplace.json`) and install `buivo`. For one computer, copy `plugins/buivo-cursor` to `~/.cursor/plugins/local/buivo` and run "Developer: Reload Window". Then open Customize, find `buivo` and sign in.
+In a terminal:
+
+```bash
+grok plugin marketplace add Buivo/buivo-plugins
+grok plugin install buivo --trust
+grok mcp login buivo
+```
+
+Then start Grok Build and trust the folder when it asks: its hooks show your work in the Workroom.
+
+In the Grok Build app, import this repository as a marketplace (it carries `.cursor-plugin/marketplace.json`) and install `buivo`. For one computer, copy `plugins/buivo-cursor` to `~/.cursor/plugins/local/buivo` and run "Developer: Reload Window". Then open Customize, find `buivo` and sign in.
 
 ### Codex
 

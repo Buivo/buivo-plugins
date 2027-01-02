@@ -3,44 +3,71 @@
     "sessionStart": [
       {
         "command": "echo '{\"additional_context\":\"This session is connected to a Buivo project through the buivo MCP server. At the start of the session call get_notices and list_open_questions, say how many Bui questions nobody resolved are open, and for each one ask the person in the chat or, when delegatedToYou is true or the person told you to answer them, answer it from what the LENS, the canvas and the code state. When the person tells you in the chat to answer Bui questions yourself, call take_questions once and say which ones you took; never call it on your own. Never invent an answer and never put a secret in an answer.\"}'"
+      },
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-session-start.sh\" grok_build sessionStart"
       }
     ],
     "beforeSubmitPrompt": [
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" beforeSubmitPrompt grok_build window; echo '{\"continue\":true}'"
+      },
       {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" beforeSubmitPrompt grok_build; echo '{\"continue\":true}'"
       }
     ],
     "postToolUse": [
       {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" postToolUse grok_build window"
+      },
+      {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" postToolUse grok_build"
       }
     ],
     "postToolUseFailure": [
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" postToolUseFailure grok_build window"
+      },
       {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" postToolUseFailure grok_build"
       }
     ],
     "afterFileEdit": [
       {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" afterFileEdit grok_build window"
+      },
+      {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" afterFileEdit grok_build"
       }
     ],
     "afterShellExecution": [
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" afterShellExecution grok_build window"
+      },
       {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" afterShellExecution grok_build"
       }
     ],
     "afterAgentResponse": [
       {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" afterAgentResponse grok_build window"
+      },
+      {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" afterAgentResponse grok_build"
       }
     ],
     "stop": [
       {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" stop grok_build window"
+      },
+      {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" stop grok_build"
       }
     ],
     "sessionEnd": [
+      {
+        "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/hook-door.sh\" sessionEnd grok_build window"
+      },
       {
         "command": "sh \"${CURSOR_PLUGIN_ROOT}/scripts/workroom-event.sh\" sessionEnd grok_build"
       }
